@@ -1,7 +1,7 @@
 name: astatvpn
 description: "AstatVPN: клиент VPN на ядре Xray"
 publish_to: 'none'
-version: 0.1.23+24
+version: 0.1.24+25
 
 environment:
   sdk: ^3.13.7
