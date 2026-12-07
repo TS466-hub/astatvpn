@@ -1,7 +1,7 @@
 name: astatvpn
 description: "AstatVPN: клиент VPN на ядре Xray"
 publish_to: 'none'
-version: 0.1.22+23
+version: 0.1.23+24
 
 environment:
   sdk: ^3.13.7
@@ -16,6 +16,8 @@ dependencies:
   ffi: ^2.2.0
   app_links: ^7.2.2
   crypto: ^3.0.8
+  tray_manager: ^0.8.3
+  window_manager: ^0.6.0
 
 dev_dependencies:
   flutter_test:
@@ -24,6 +26,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # значки состояния в трее macOS и Windows (tool/make_tray_icons.py)
+  assets:
+    - assets/tray/
   fonts:
     - family: JetBrainsMono
       fonts:

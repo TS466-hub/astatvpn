@@ -78,7 +78,7 @@ class MainActivity : FlutterActivity() {
                     if (config.isNullOrEmpty()) {
                         result.error("config", "Нет конфигурации подключения", null)
                     } else {
-                        Store.save(this, Store.Saved(config, call.argument<String>("name") ?: "", call.argument<String>("filter") ?: "off", call.argument<List<String>>("apps") ?: emptyList()))
+                        Store.save(this, Store.Saved(config, call.argument<String>("name") ?: "", call.argument<String>("filter") ?: "off", call.argument<List<String>>("apps") ?: emptyList(), call.argument<Map<String, String>>("autoNames") ?: emptyMap()))
                         try {
                             ContextCompat.startForegroundService(this, Intent(this, AstatVpnService::class.java).setAction(AstatVpnService.ACTION_START))
                             result.success(null)

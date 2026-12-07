@@ -146,12 +146,14 @@ object Geo {
 
 /** Последнее подключение: нужно, когда службу запускает система (постоянный VPN, перезапуск после сбоя). */
 object Store {
-    class Saved(val config: String, val name: String, val filter: String, val apps: List<String>)
+    /** autoNames — для «Авто»: тег выхода (proxy-1) → имя сервера, чтобы уведомление показывало страну. */
+    class Saved(val config: String, val name: String, val filter: String, val apps: List<String>, val autoNames: Map<String, String> = emptyMap())
 
     private fun file(context: Context) = File(context.noBackupFilesDir, "vpn.json")
 
     fun save(context: Context, s: Saved) {
         val json = JSONObject().put("config", s.config).put("name", s.name).put("filter", s.filter).put("apps", JSONArray(s.apps))
+            .put("autoNames", JSONObject(s.autoNames))
         val tmp = File(context.noBackupFilesDir, "vpn.json.tmp")
         tmp.writeText(json.toString())
         tmp.renameTo(file(context))
@@ -160,6 +162,8 @@ object Store {
     fun load(context: Context): Saved? = try {
         val j = JSONObject(file(context).readText())
         val apps = j.optJSONArray("apps") ?: JSONArray()
-        Saved(j.getString("config"), j.optString("name"), j.optString("filter", "off"), (0 until apps.length()).map { apps.getString(it) })
+        val names = j.optJSONObject("autoNames")
+        val autoNames = names?.keys()?.asSequence()?.associateWith { names.optString(it) }?.filterValues { it.isNotEmpty() } ?: emptyMap()
+        Saved(j.getString("config"), j.optString("name"), j.optString("filter", "off"), (0 until apps.length()).map { apps.getString(it) }, autoNames)
     } catch (_: Exception) { null }
 }

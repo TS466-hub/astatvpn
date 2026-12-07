@@ -66,6 +66,9 @@ void main() {
     expect(autoPick(auto, servers, 'proxy-9'), isNull);
     expect(autoPick(auto, servers, null), isNull);
     expect(autoPick(nl, servers, 'proxy-0'), isNull);
+    // таблица для уведомления и Live Activity
+    expect(autoNames(auto, servers), {'proxy-0': '🇳🇱 Netherlands', 'proxy-1': '🇩🇪 Germany'});
+    expect(autoNames(nl, servers), isEmpty);
 
     // подписка обновилась и выход немного другой: совпадение по адресу и порту
     final changed = ServerEntry(id: 'auto', name: '🇪🇺 Авто', protocol: 'Auto', address: '', port: 0, auto: true, full: {

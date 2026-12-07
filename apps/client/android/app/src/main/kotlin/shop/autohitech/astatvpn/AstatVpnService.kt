@@ -30,7 +30,10 @@ class AstatVpnService : VpnService() {
     companion object {
         const val ACTION_START = "shop.autohitech.astatvpn.START"
         const val ACTION_STOP = "shop.autohitech.astatvpn.STOP"
-        private const val CHANNEL = "vpn"
+        // Обычная важность без звука: уведомление стоит в основном списке шторки, а не свёрнутым в «Без звука».
+        // Важность канала после создания не меняется, поэтому канал новый; прежний "vpn" удаляется.
+        private const val CHANNEL = "vpn_status"
+        private const val OLD_CHANNEL = "vpn"
         private const val NOTIFICATION_ID = 1
     }
 
@@ -43,12 +46,18 @@ class AstatVpnService : VpnService() {
     private var baseTx = 0L
     private var ticks = 0
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var saved: Store.Saved? = null
+    // что сейчас показано в уведомлении: перерисовываем только при изменении
+    private var shownServer: String? = null
 
     private val tick = object : Runnable {
         override fun run() {
             if (!active) return
             val uid = Process.myUid()
-            VpnBus.traffic((TrafficStats.getUidRxBytes(uid) - baseRx).coerceAtLeast(0), (TrafficStats.getUidTxBytes(uid) - baseTx).coerceAtLeast(0), Core.autoTarget())
+            val auto = Core.autoTarget()
+            VpnBus.traffic((TrafficStats.getUidRxBytes(uid) - baseRx).coerceAtLeast(0), (TrafficStats.getUidTxBytes(uid) - baseTx).coerceAtLeast(0), auto)
+            // «Авто» могло переключиться на другую страну
+            if (serverLabel(auto) != shownServer) showNotification(true)
             // ядро могло остановиться само: не показываем «подключено», когда туннеля уже нет
             if (++ticks % 5 == 0) worker.execute { if (active && !Core.running()) shutdown("Подключение оборвалось. Попробуйте подключиться ещё раз.") }
             main.postDelayed(this, 1000)
@@ -66,7 +75,8 @@ class AstatVpnService : VpnService() {
             return START_NOT_STICKY
         }
         // Запуск из приложения, системой (постоянный VPN) или после перезапуска процесса: настройки берём из сохранённого
-        showNotification(Store.load(this)?.name)
+        saved = Store.load(this)
+        showNotification(false)
         worker.execute { connect() }
         return START_STICKY
     }
@@ -87,6 +97,7 @@ class AstatVpnService : VpnService() {
     private fun connect() {
         if (active) teardown()
         val saved = Store.load(this)
+        this.saved = saved
         if (saved == null) {
             shutdown("Нет сохранённого подключения. Откройте приложение и выберите сервер.")
             return
@@ -129,8 +140,10 @@ class AstatVpnService : VpnService() {
             ticks = 0
             watchNetwork()
             VpnBus.set("connected", name = saved.name)
-            showNotification(saved.name)
-            main.post(tick)
+            main.post {
+                showNotification(true)
+                tick.run()
+            }
         } catch (e: Throwable) {
             shutdown(explain(e))
         }
@@ -188,26 +201,61 @@ class AstatVpnService : VpnService() {
         } catch (_: Exception) {}
     }
 
-    private fun showNotification(server: String?) {
+    /** Какой сервер показать: у «Авто» — страну, которую оно выбрало, если она известна. */
+    private fun serverLabel(auto: String?): String {
+        val s = saved ?: return ""
+        val picked = auto?.let { s.autoNames[it] }
+        return when {
+            picked != null && s.name.isNotBlank() -> "${s.name} → $picked"
+            picked != null -> picked
+            else -> s.name
+        }
+    }
+
+    /**
+     * Постоянное уведомление: в шторке и на экране блокировки видно сервер, сколько длится подключение
+     * (системный секундомер, без перерисовки каждую секунду) и кнопку «Отключить».
+     * Только из главного потока.
+     */
+    private fun showNotification(connected: Boolean) {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Подключение", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+            nm.deleteNotificationChannel(OLD_CHANNEL)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Подключение", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            })
         }
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val stop = PendingIntent.getService(this, 1, Intent(this, AstatVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n: Notification = NotificationCompat.Builder(this, CHANNEL)
+        val server = serverLabel(if (connected) VpnBus.auto else null)
+        shownServer = server
+        val since = VpnBus.since
+        val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_vpn)
-            .setContentTitle("AstatVPN включён")
-            .setContentText(server?.takeIf { it.isNotBlank() } ?: "Подключение")
+            .setContentTitle(if (connected) "Подключено" else "Подключение…")
+            .setContentText(server.ifBlank { "AstatVPN" })
             .setOngoing(true)
-            .setShowWhen(false)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            // состояние VPN не тайна: на экране блокировки показываем уведомление целиком
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(if (connected) 0xFF4ADE80.toInt() else 0xFF9CA3AF.toInt())
             .setContentIntent(open)
-            .addAction(0, "Отключить", stop)
-            .build()
+            .addAction(R.drawable.ic_stat_vpn, "Отключить", stop)
+        if (connected && since > 0) {
+            builder.setWhen(since).setShowWhen(true).setUsesChronometer(true)
+        } else {
+            builder.setShowWhen(false)
+        }
+        val n: Notification = builder.build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {

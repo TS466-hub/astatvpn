@@ -281,7 +281,7 @@ class AppState extends ChangeNotifier {
           return;
         }
       }
-      await vpn.start(config: config, name: s.name, filter: settings.appFilter, apps: settings.apps);
+      await vpn.start(config: config, name: s.name, filter: settings.appFilter, apps: settings.apps, autoNames: autoNames(s, profile?.servers ?? const []));
       _connectedSelection = selection;
       _connectedRouting = routingSignature;
     } on VpnException catch (e) {

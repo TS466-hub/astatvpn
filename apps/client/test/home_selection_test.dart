@@ -25,7 +25,7 @@ class _FakeVpn extends Vpn {
   Future<bool> prepare() async => true;
 
   @override
-  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps}) async {
+  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps, Map<String, String> autoNames = const {}}) async {
     calls.add('start:$name');
     app.status = VpnStatus(state: VpnState.connected, serverName: name);
   }

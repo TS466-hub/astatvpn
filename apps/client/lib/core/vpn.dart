@@ -78,8 +78,10 @@ class Vpn {
   /// Запрашивает у системы разрешение на VPN. false — человек отказал.
   Future<bool> prepare() async => (await _call<bool>('prepare')) ?? false;
 
-  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps}) =>
-      _call<void>('start', {'config': config, 'name': name, 'filter': filter.name, 'apps': apps});
+  /// [autoNames] — для «Авто»: тег выхода (`proxy-1`) → имя сервера. По нему уведомление и Live Activity
+  /// показывают выбранную страну, даже когда экран приложения не запущен.
+  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps, Map<String, String> autoNames = const {}}) =>
+      _call<void>('start', {'config': config, 'name': name, 'filter': filter.name, 'apps': apps, 'autoNames': autoNames});
 
   Future<void> stop() => _call<void>('stop');
 

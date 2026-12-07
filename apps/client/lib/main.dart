@@ -10,6 +10,7 @@ import 'core/app_state.dart';
 import 'core/models.dart';
 import 'core/subscription_link.dart';
 import 'core/vpn_desktop.dart';
+import 'ui/desktop_tray.dart';
 import 'ui/home.dart';
 import 'ui/servers.dart';
 import 'ui/settings.dart';
@@ -27,6 +28,8 @@ Future<void> main() async {
   final app = AppState(vpn: Platform.isWindows || Platform.isMacOS ? DesktopVpn() : null);
   final links = AppLinks().uriLinkStream;
   app.init();
+  // значок состояния в трее (macOS и Windows); закрытие окна прячет приложение туда
+  DesktopTray(app).start();
   runApp(AstatApp(app: app, links: links, television: television));
 }
 

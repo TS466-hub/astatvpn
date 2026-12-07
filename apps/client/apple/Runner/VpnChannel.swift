@@ -6,6 +6,9 @@ import Cocoa
 import FlutterMacOS
 #endif
 import NetworkExtension
+#if os(iOS)
+import ActivityKit
+#endif
 
 /// Связь экрана с системным VPN на iOS и macOS: те же каналы и те же ответы, что на Android.
 final class VpnChannel: NSObject, FlutterStreamHandler {
@@ -28,7 +31,11 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
     private var retriedStart = false
     private var serverName: String?
     private var autoTarget: String?
+    /// Для «Авто»: тег выхода → имя сервера (передаёт экран при подключении, хранится в настройке VPN).
+    private var autoNames: [String: String] = [:]
     private var observer: NSObjectProtocol?
+    private var stopObserver: NSObjectProtocol?
+    private var foregroundObserver: NSObjectProtocol?
     private let work = DispatchQueue(label: "astat.vpn.core")
 
     static func register(with messenger: FlutterBinaryMessenger) -> VpnChannel {
@@ -39,6 +46,17 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
             guard let channel, let connection = note.object as? NEVPNConnection, connection === channel.manager?.connection else { return }
             channel.statusChanged()
         }
+        #if os(iOS)
+        // «Отключить» в Live Activity: отключил человек, сбоем это не считаем
+        channel.stopObserver = NotificationCenter.default.addObserver(forName: .astatVpnStopRequested, object: nil, queue: .main) { [weak channel] _ in
+            channel?.userStopped = true
+        }
+        // Live Activity можно начать только с открытым приложением: при возврате на экран восстанавливаем её
+        // (iOS убирает её через 8 часов, а отключение в фоне приложение могло не увидеть)
+        channel.foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak channel] _ in
+            channel?.syncActivity()
+        }
+        #endif
         channel.load { _ in channel.statusChanged() }
         return channel
     }
@@ -101,7 +119,62 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
         default:
             break
         }
+        syncActivity()
         sink?(snapshot())
+    }
+
+    /// Что показать в Live Activity: у «Авто» — с выбранной страной.
+    private var displayServer: String {
+        let name = serverName ?? ""
+        guard let tag = autoTarget, let picked = autoNames[tag] else { return name.isEmpty ? "AstatVPN" : name }
+        return name.isEmpty ? picked : "\(name) → \(picked)"
+    }
+
+    private var activitySyncing = false
+    private var activityDirty = false
+
+    /// Приводит Live Activity в соответствие с состоянием: есть, пока VPN подключён.
+    private func syncActivity() {
+        #if os(iOS)
+        guard #available(iOS 16.2, *) else { return }
+        // по одной синхронизации за раз: иначе два вызова подряд могли бы начать две Live Activity
+        guard !activitySyncing else { activityDirty = true; return }
+        activitySyncing = true
+        let connected = state == "connected"
+        let since = manager?.connection.connectedDate ?? Date()
+        let content = AstatVpnAttributes.ContentState(server: displayServer, since: since)
+        Task { @MainActor in
+            defer {
+                self.activitySyncing = false
+                if self.activityDirty {
+                    self.activityDirty = false
+                    self.syncActivity()
+                }
+            }
+            let activities = Activity<AstatVpnAttributes>.activities
+            guard connected else {
+                for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
+                return
+            }
+            // лишние (остались от прошлых запусков) закрываем, одну оставляем
+            for activity in activities.dropFirst() { await activity.end(nil, dismissalPolicy: .immediate) }
+            if let current = activities.first, current.activityState == .active {
+                if current.content.state != content {
+                    await current.update(ActivityContent(state: content, staleDate: nil))
+                }
+                return
+            }
+            if let stale = activities.first { await stale.end(nil, dismissalPolicy: .immediate) }
+            // начать Live Activity iOS даёт только открытому приложению; из фона не пробуем
+            guard ActivityAuthorizationInfo().areActivitiesEnabled, UIApplication.shared.applicationState != .background else { return }
+            do {
+                _ = try Activity.request(attributes: AstatVpnAttributes(), content: ActivityContent(state: content, staleDate: nil), pushType: nil)
+            } catch {
+                // в фоне iOS начать не даёт: начнём, когда приложение откроют
+                self.record("Live Activity не запущена: \(error.localizedDescription)")
+            }
+        }
+        #endif
     }
 
     private func startTrafficTimer() {
@@ -145,6 +218,7 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
             hasTrafficSample = true
             self.rx = rx
             self.tx = tx
+            syncActivity()
             sink?(snapshot())
             return
         }
@@ -173,6 +247,7 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
             self.autoTarget = json["auto"] as? String
             self.rx = rx.int64Value
             self.tx = tx.int64Value
+            self.syncActivity()
             self.sink?(self.snapshot())
         }
     }
@@ -319,19 +394,21 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
                 let found = managers?.first { ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == self.tunnelBundleId }
                 let manager = found ?? NETunnelProviderManager()
                 self.manager = manager
-                self.serverName = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration?["name"] as? String
+                let saved = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
+                self.serverName = saved?["name"] as? String
+                self.autoNames = saved?["autoNames"] as? [String: String] ?? [:]
                 done(manager)
             }
         }
     }
 
     /// Сохраняет настройку VPN. При первом сохранении система спрашивает у человека разрешение.
-    private func save(_ manager: NETunnelProviderManager, config: String?, name: String?, done: @escaping (Error?) -> Void) {
+    private func save(_ manager: NETunnelProviderManager, config: String?, name: String?, autoNames: [String: String] = [:], done: @escaping (Error?) -> Void) {
         let proto = (manager.protocolConfiguration as? NETunnelProviderProtocol) ?? NETunnelProviderProtocol()
         proto.providerBundleIdentifier = tunnelBundleId
         proto.serverAddress = "AstatVPN"
         if let config {
-            proto.providerConfiguration = ["config": config, "name": name ?? ""]
+            proto.providerConfiguration = ["config": config, "name": name ?? "", "autoNames": autoNames]
         }
         manager.protocolConfiguration = proto
         manager.localizedDescription = "AstatVPN"
@@ -385,8 +462,9 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
                 return
             }
             let name = args["name"] as? String ?? ""
+            let autoNames = args["autoNames"] as? [String: String] ?? [:]
             load { manager in
-                self.save(manager, config: config, name: name) { error in
+                self.save(manager, config: config, name: name, autoNames: autoNames) { error in
                     if let error {
                         let code = error as NSError
                         self.record("Сбой сохранения настроек (\(code.domain), код \(code.code)).")
@@ -394,6 +472,8 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
                         return
                     }
                     self.serverName = name
+                    self.autoNames = autoNames
+                    self.autoTarget = nil
                     self.attempt = UUID()
                     self.startedAt = Date()
                     self.reachedConnected = false

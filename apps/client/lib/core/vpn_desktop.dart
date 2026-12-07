@@ -199,7 +199,7 @@ class DesktopVpn implements Vpn {
 
   /// Раздельное туннелирование по приложениям на Windows не поддерживается: [filter] и [apps] не используются.
   @override
-  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps}) async {
+  Future<void> start({required String config, required String name, required AppFilterMode filter, required List<String> apps, Map<String, String> autoNames = const {}}) async {
     // служба создаёт сетевой адаптер и ждёт, пока Windows его настроит: это занимает до 15–20 секунд
     await _request('start', params: {'config': config, 'name': name}, timeout: const Duration(seconds: 90));
   }

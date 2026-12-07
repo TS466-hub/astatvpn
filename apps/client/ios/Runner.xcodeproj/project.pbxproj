@@ -14,6 +14,8 @@
 		194438D7116259B05F528E62 /* LibXray.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2B5D9DFD8E0574CFCD3A6BEB /* LibXray.xcframework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		4C938A84B04A535751B4A6E3 /* VpnActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B228B8EAA765701AABB727 /* VpnActivity.swift */; };
+		57BF29299853952AD080EEA3 /* AstatLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3839646B95239494D905D7F /* AstatLiveActivity.swift */; };
 		60C1721831593E0F21C106D0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA85A3C592103F83068DD7B8 /* Foundation.framework */; };
 		60F049C7D84AD8FB80D98C03 /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE0B1D530DF417573E9F0F3 /* PacketTunnelProvider.swift */; };
 		630FE31E5BA85BF923629B1A /* VpnChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF45B876DB2C96B56568BB59 /* VpnChannel.swift */; };
@@ -21,11 +23,14 @@
 		75BC2B1B91791EA962840BF4 /* geosite.dat in Resources */ = {isa = PBXBuildFile; fileRef = FCCB434D01C1B04E62215C45 /* geosite.dat */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		80F37E1CD3DACADCAA0EE741 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA85A3C592103F83068DD7B8 /* Foundation.framework */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		C25CE6BC4FFEDF574B6BACA1 /* LibXray.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2B5D9DFD8E0574CFCD3A6BEB /* LibXray.xcframework */; };
+		C4BB5082C2084A7F754E745C /* LiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 126CFC80C26153204C655A53 /* LiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D32EFC238BFB3539BC7DE602 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0136EF04FB997574F26CB5 /* Shared.swift */; };
+		F776B32472302BC5D48239B3 /* VpnActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B228B8EAA765701AABB727 /* VpnActivity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,6 +40,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5E664D382B16DCF8EFA0004D;
 			remoteInfo = Tunnel;
+		};
+		21EDFD99DE6D0F0EEDD44704 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4D7C02183885824D7BE98F4C;
+			remoteInfo = LiveActivity;
 		};
 		331C8085294A63A400263BE5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -63,6 +75,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				0B2F515446CD589BEBBAB409 /* Tunnel.appex in Embed Foundation Extensions */,
+				C4BB5082C2084A7F754E745C /* LiveActivity.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -71,12 +84,15 @@
 
 /* Begin PBXFileReference section */
 		0BE0B1D530DF417573E9F0F3 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PacketTunnelProvider.swift; path = Tunnel/PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		126CFC80C26153204C655A53 /* LiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		16B228B8EAA765701AABB727 /* VpnActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VpnActivity.swift; path = Activity/VpnActivity.swift; sourceTree = "<group>"; };
 		2B5D9DFD8E0574CFCD3A6BEB /* LibXray.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = LibXray.xcframework; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
+		41AB5B16DCA3FFDD47DE01A0 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = LiveActivity/Info.plist; sourceTree = "<group>"; };
 		5D0136EF04FB997574F26CB5 /* Shared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Shared.swift; path = Shared/Shared.swift; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -92,6 +108,7 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AC5111D008A6C29DA6C15F1D /* Tunnel.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Tunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C3839646B95239494D905D7F /* AstatLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AstatLiveActivity.swift; path = LiveActivity/AstatLiveActivity.swift; sourceTree = "<group>"; };
 		C9F3D80C1B5D39C1B551ECC2 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		EA9C22D9D5A363A63B52B0B8 /* geoip.dat */ = {isa = PBXFileReference; includeInIndex = 1; name = geoip.dat; path = geo/geoip.dat; sourceTree = "<group>"; };
 		EF45B876DB2C96B56568BB59 /* VpnChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VpnChannel.swift; path = Runner/VpnChannel.swift; sourceTree = "<group>"; };
@@ -101,6 +118,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5C9A33E410748BADAFCDB7A5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				80F37E1CD3DACADCAA0EE741 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -133,6 +158,9 @@
 				2B5D9DFD8E0574CFCD3A6BEB /* LibXray.xcframework */,
 				EA9C22D9D5A363A63B52B0B8 /* geoip.dat */,
 				FCCB434D01C1B04E62215C45 /* geosite.dat */,
+				16B228B8EAA765701AABB727 /* VpnActivity.swift */,
+				C3839646B95239494D905D7F /* AstatLiveActivity.swift */,
+				41AB5B16DCA3FFDD47DE01A0 /* Info.plist */,
 			);
 			name = Apple;
 			path = ../apple;
@@ -192,6 +220,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				AC5111D008A6C29DA6C15F1D /* Tunnel.appex */,
+				126CFC80C26153204C655A53 /* LiveActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -233,6 +262,23 @@
 			productReference = 331C8081294A63A400263BE5 /* RunnerTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		4D7C02183885824D7BE98F4C /* LiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2F623F8F85CC5F5C311B46E5 /* Build configuration list for PBXNativeTarget "LiveActivity" */;
+			buildPhases = (
+				8AAD91B9D1AC0F2CC797A06D /* Sources */,
+				5C9A33E410748BADAFCDB7A5 /* Frameworks */,
+				67DB510B6D73D8A70F493AAE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiveActivity;
+			productName = LiveActivity;
+			productReference = 126CFC80C26153204C655A53 /* LiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		5E664D382B16DCF8EFA0004D /* Tunnel */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7C74653928658F14B69EE6D1 /* Build configuration list for PBXNativeTarget "Tunnel" */;
@@ -266,6 +312,7 @@
 			);
 			dependencies = (
 				A6904B44F585D6B4DFA71CB6 /* PBXTargetDependency */,
+				E1C054A576461374655529A7 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -314,6 +361,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				5E664D382B16DCF8EFA0004D /* Tunnel */,
+				4D7C02183885824D7BE98F4C /* LiveActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -332,6 +380,13 @@
 			files = (
 				083762363A5D41A8C8D11753 /* geoip.dat in Resources */,
 				75BC2B1B91791EA962840BF4 /* geosite.dat in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		67DB510B6D73D8A70F493AAE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -400,6 +455,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8AAD91B9D1AC0F2CC797A06D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C938A84B04A535751B4A6E3 /* VpnActivity.swift in Sources */,
+				57BF29299853952AD080EEA3 /* AstatLiveActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -409,6 +473,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				D32EFC238BFB3539BC7DE602 /* Shared.swift in Sources */,
 				630FE31E5BA85BF923629B1A /* VpnChannel.swift in Sources */,
+				F776B32472302BC5D48239B3 /* VpnActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -425,6 +490,12 @@
 			name = Tunnel;
 			target = 5E664D382B16DCF8EFA0004D /* Tunnel */;
 			targetProxy = 1F16CC973ABE25511CC0046D /* PBXContainerItemProxy */;
+		};
+		E1C054A576461374655529A7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LiveActivity;
+			target = 4D7C02183885824D7BE98F4C /* LiveActivity */;
+			targetProxy = 21EDFD99DE6D0F0EEDD44704 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -448,12 +519,34 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		00A279BE0102A86366077CB8 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/LiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.activity;
+				PRODUCT_NAME = LiveActivity;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -634,8 +727,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -693,8 +786,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -826,9 +919,62 @@
 			};
 			name = Debug;
 		};
+		DE4C6A61E0B0807802E5D7D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/LiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.activity;
+				PRODUCT_NAME = LiveActivity;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EE66457FA10B0B6C126CFD31 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/LiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.activity;
+				PRODUCT_NAME = LiveActivity;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2F623F8F85CC5F5C311B46E5 /* Build configuration list for PBXNativeTarget "LiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE66457FA10B0B6C126CFD31 /* Release */,
+				DE4C6A61E0B0807802E5D7D5 /* Debug */,
+				00A279BE0102A86366077CB8 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

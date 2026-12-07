@@ -27,6 +27,21 @@ ServerEntry? autoPick(ServerEntry auto, List<ServerEntry> servers, String? tag) 
   return byEndpoint;
 }
 
+/// Для каждого выхода «Авто» (`proxy-N`) — имя сервера подписки, на который он указывает.
+/// Нужно платформе: уведомление (Android) и Live Activity (iOS) показывают страну без экрана приложения.
+Map<String, String> autoNames(ServerEntry auto, List<ServerEntry> servers) {
+  final outbounds = auto.full?['outbounds'];
+  if (!auto.auto || outbounds is! List) return const {};
+  final result = <String, String>{};
+  for (final o in outbounds.whereType<Map>()) {
+    final tag = o['tag'];
+    if (tag is! String || !tag.startsWith('proxy-')) continue;
+    final picked = autoPick(auto, servers, tag);
+    if (picked != null) result[tag] = picked.name;
+  }
+  return result;
+}
+
 Map? _proxyOf(ServerEntry s) {
   if (s.outbound != null) return s.outbound;
   final outbounds = s.full?['outbounds'];
