@@ -6,15 +6,22 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.SecureRandom
 
 /**
  * Виджеты на рабочем столе: маленький (2×2), средний (4×2) и большой (4×4). Показывают состояние VPN,
- * сервер и время подключения, кнопка подключает и отключает.
+ * сервер и время подключения, кнопка подключает и отключает. В большом — вращающийся глобус и список
+ * серверов: нажатие на сервер открывает приложение и подключает к нему (ссылка astatvpn://widget, её
+ * выполняет lib/core/widget_bridge.dart). Список передаёт приложение (канал astat/widget в MainActivity).
  *
  * Состояние берётся из VpnBus: служба VPN живёт в том же процессе, поэтому, пока туннель работает,
  * VpnBus знает правду. Если процесса нет, туннеля тоже нет, и «отключено» верно.
@@ -95,20 +102,39 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
             })
             views.setTextColor(R.id.status, if (connected) GREEN else MUTED)
 
-            if (!small) {
-                // у «Авто» — с выбранной страной, как в уведомлении
-                val name = (if (state == "disconnected") saved?.name else VpnBus.name ?: saved?.name).orEmpty()
-                val picked = if (connected) VpnBus.auto?.let { saved?.autoNames?.get(it) } else null
-                val server = when {
-                    picked != null && name.isNotBlank() -> "$name → $picked"
-                    picked != null -> picked
-                    name.isNotBlank() -> name
-                    else -> "Сервер не выбран"
+            // у «Авто» — с выбранной страной, как в уведомлении
+            val name = (if (state == "disconnected") saved?.name else VpnBus.name ?: saved?.name)
+                ?: selectedName(context)
+                ?: ""
+            val picked = if (connected) VpnBus.auto?.let { saved?.autoNames?.get(it) } else null
+            val serverColor = if (state == "disconnected") MUTED else 0xFFFFFFFF.toInt()
+            when (layout) {
+                R.layout.widget_small -> {
+                    // к чему подключено: флаг и код страны, у «Авто» — и выбранная страна
+                    val line = listOfNotNull(name.takeIf { it.isNotBlank() }?.let(::shortName), picked?.let(::shortName)).joinToString(" → ")
+                    views.setTextViewText(R.id.server, line)
+                    views.setTextColor(R.id.server, serverColor)
+                    views.setViewVisibility(R.id.server, if (line.isEmpty()) View.GONE else View.VISIBLE)
                 }
-                views.setTextViewText(R.id.server, server)
-                views.setTextColor(R.id.server, if (state == "disconnected") MUTED else 0xFFFFFFFF.toInt())
+                R.layout.widget_large -> {
+                    views.setTextViewText(R.id.server, name.ifBlank { "Сервер не выбран" })
+                    views.setTextColor(R.id.server, serverColor)
+                    views.setTextViewText(R.id.picked, "→ ${picked.orEmpty()}")
+                    views.setViewVisibility(R.id.picked, if (picked != null) View.VISIBLE else View.GONE)
+                    renderGlobe(context, views, connected)
+                    renderServers(context, views)
+                }
+                else -> {
+                    val server = when {
+                        picked != null && name.isNotBlank() -> "$name → $picked"
+                        picked != null -> picked
+                        name.isNotBlank() -> name
+                        else -> "Сервер не выбран"
+                    }
+                    views.setTextViewText(R.id.server, server)
+                    views.setTextColor(R.id.server, serverColor)
+                }
             }
-            if (layout == R.layout.widget_large) views.setTextColor(R.id.globe, if (connected) GREEN else DIM)
 
             val since = VpnBus.since
             if (connected && since > 0) {
@@ -137,6 +163,82 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.button, action)
             views.setOnClickPendingIntent(R.id.root, if (small) action else openApp(context))
             return views
+        }
+
+        /** Сервер, выбранный в приложении (если из него ещё ни разу не подключались). */
+        private fun selectedName(context: Context): String? =
+            WidgetServers.load(context)?.let { list -> list.items.firstOrNull { it.id == list.selected }?.name }
+
+        /** Кадры вращающегося глобуса. Листает их сам ViewFlipper, без перерисовки виджета. */
+        private fun renderGlobe(context: Context, views: RemoteViews, connected: Boolean) {
+            val frames = if (connected) globeOn else globeOff
+            views.removeAllViews(R.id.globe)
+            for (text in frames) {
+                val frame = RemoteViews(context.packageName, R.layout.widget_globe_frame)
+                frame.setTextViewText(R.id.frame, text)
+                frame.setTextColor(R.id.frame, if (connected) GREEN else DIM)
+                views.addView(R.id.globe, frame)
+            }
+        }
+
+        /** Полный оборот за 48 кадров по 250 мс (12 секунд). */
+        private const val GLOBE_FRAMES = 48
+        private val globeOff by lazy { List(GLOBE_FRAMES) { WidgetGlobe.frame(it * 2 * Math.PI / GLOBE_FRAMES) } }
+        private val globeOn by lazy {
+            List(GLOBE_FRAMES) { WidgetGlobe.frame(it * 2 * Math.PI / GLOBE_FRAMES, pulse = (it % 8) / 8.0) }
+        }
+
+        private const val MAX_SERVERS = 10
+
+        private fun renderServers(context: Context, views: RemoteViews) {
+            val list = WidgetServers.load(context)
+            views.removeAllViews(R.id.servers_left)
+            views.removeAllViews(R.id.servers_right)
+            val items = list?.items.orEmpty().take(MAX_SERVERS)
+            views.setViewVisibility(R.id.servers, if (items.isEmpty()) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.servers_empty, if (items.isEmpty()) View.VISIBLE else View.GONE)
+            val half = (items.size + 1) / 2
+            for ((i, item) in items.withIndex()) {
+                val selected = item.id == list?.selected
+                val row = RemoteViews(context.packageName, R.layout.widget_server_row)
+                row.setTextViewText(R.id.row_dot, if (selected) "●" else "○")
+                row.setTextColor(R.id.row_dot, if (selected) GREEN else DIM)
+                row.setTextViewText(R.id.row_name, shortName(item.name))
+                row.setTextColor(R.id.row_name, if (selected) 0xFFFFFFFF.toInt() else MUTED)
+                row.setTextViewText(R.id.row_ping, when { item.ping == null -> ""; item.ping < 0 -> "нет"; else -> item.ping.toString() })
+                row.setOnClickPendingIntent(R.id.row, serverPending(context, i, item.id, list?.token.orEmpty()))
+                views.addView(if (i < half) R.id.servers_left else R.id.servers_right, row)
+            }
+        }
+
+        private fun serverPending(context: Context, index: Int, id: String, token: String): PendingIntent {
+            val uri = Uri.Builder().scheme("astatvpn").authority("widget")
+                .appendQueryParameter("do", "server").appendQueryParameter("id", id).appendQueryParameter("t", token).build()
+            val intent = Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return PendingIntent.getActivity(context, 100 + index, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+
+        /**
+         * Короткое имя сервера: флаг и код страны, протокол — сокращением.
+         * «🇳🇱 Netherlands · Hysteria2» → «🇳🇱 NL·HY2», «🇪🇺 Авто» → «🇪🇺 АВТО». Так же на iOS (ShortServer).
+         */
+        fun shortName(name: String): String {
+            val cps = name.codePoints().toArray()
+            val regional = { cp: Int -> cp in 0x1F1E6..0x1F1FF }
+            val i = cps.indices.firstOrNull { regional(cps[it]) && it + 1 < cps.size && regional(cps[it + 1]) }
+            val flag = i?.let { String(cps, it, 2) }.orEmpty()
+            val code = i?.let { "${(cps[it] - 0x1F1E6 + 'A'.code).toChar()}${(cps[it + 1] - 0x1F1E6 + 'A'.code).toChar()}" }.orEmpty()
+            val lower = name.lowercase()
+            val label = when {
+                "авто" in lower || "auto" in lower -> "АВТО"
+                code.isNotEmpty() -> buildString {
+                    append(code)
+                    if ("hysteria" in lower) append("·HY2")
+                    if ("обход" in lower) append("·БС")
+                }
+                else -> name.trim().split(' ').first().take(8).uppercase()
+            }
+            return if (flag.isEmpty()) label else "$flag $label"
         }
 
         private fun togglePending(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -168,6 +270,49 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
             }
         }
     }
+}
+
+/** Список серверов для большого виджета и метка для ссылок astatvpn://widget. Пишет приложение. */
+object WidgetServers {
+    class Item(val id: String, val name: String, val ping: Int?)
+    class List(val items: kotlin.collections.List<Item>, val selected: String?, val token: String)
+
+    private fun file(context: Context) = File(context.noBackupFilesDir, "widget-servers.json")
+
+    /** Метка для ссылок из виджета: приложение выполнит ссылку, только если она совпала. */
+    fun token(context: Context): String {
+        val prefs = context.getSharedPreferences("widget", Context.MODE_PRIVATE)
+        prefs.getString("token", null)?.takeIf { it.length >= 32 }?.let { return it }
+        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val value = bytes.joinToString("") { "%02x".format(it) }
+        prefs.edit().putString("token", value).apply()
+        return value
+    }
+
+    /** Сохраняет список; true — если он изменился. */
+    fun save(context: Context, items: kotlin.collections.List<Map<*, *>>, selected: String?): Boolean {
+        val json = JSONObject()
+            .put("items", JSONArray(items.map { m ->
+                JSONObject().put("id", m["id"]).put("name", m["name"]).apply { (m["ping"] as? Number)?.let { put("ping", it.toInt()) } }
+            }))
+            .put("selected", selected ?: JSONObject.NULL)
+            .toString()
+        val f = file(context)
+        if (f.exists() && f.readText() == json) return false
+        val tmp = File(context.noBackupFilesDir, "widget-servers.json.tmp")
+        tmp.writeText(json)
+        tmp.renameTo(f)
+        return true
+    }
+
+    fun load(context: Context): List? = try {
+        val j = JSONObject(file(context).readText())
+        val arr = j.optJSONArray("items") ?: JSONArray()
+        val items = (0 until arr.length()).map { arr.getJSONObject(it) }.map {
+            Item(it.getString("id"), it.optString("name"), if (it.has("ping")) it.getInt("ping") else null)
+        }
+        List(items, j.optString("selected").ifEmpty { null }.takeIf { !j.isNull("selected") }, token(context))
+    } catch (_: Exception) { null }
 }
 
 class AstatWidgetSmall : AstatWidget(R.layout.widget_small)

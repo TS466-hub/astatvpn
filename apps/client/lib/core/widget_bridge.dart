@@ -8,18 +8,17 @@ import 'app_state.dart';
 import 'models.dart';
 import 'vpn.dart';
 
-/// Виджеты на рабочем столе macOS и iOS, канал astat/widget (apple/Runner/WidgetChannel.swift).
+/// Виджеты на рабочем столе macOS, iOS и Android, канал astat/widget (apple/Runner/WidgetChannel.swift).
 ///
 /// macOS: состояние VPN знает только приложение (с туннелем говорит оно, а не система), поэтому оно
 /// передаёт его виджетам. Кнопка виджета — ссылка `astatvpn://widget?do=toggle&t=<метка>`.
-/// iOS: состояние пишут нативная часть приложения и туннель, отсюда идёт только список серверов.
-/// На обеих системах строка сервера в большом виджете — ссылка `astatvpn://widget?do=server&id=<id>&t=<метка>`:
+/// iOS и Android: состояние пишут нативная часть и туннель (служба VPN), отсюда идёт только список серверов
+/// (на Android канал в MainActivity.kt).
+/// Везде строка сервера в большом виджете — ссылка `astatvpn://widget?do=server&id=<id>&t=<метка>`:
 /// приложение открывается и подключается к этому серверу.
 ///
 /// Приложение выполняет ссылку, только если метка совпала. Её знают приложение и виджет, поэтому
 /// чужая страница не может переключить VPN ссылкой.
-///
-/// На Android виджеты обновляет сама служба VPN.
 class WidgetBridge {
   WidgetBridge(this.app);
 
@@ -31,7 +30,7 @@ class WidgetBridge {
   bool _pendingToggle = false;
   String? _pendingServer;
 
-  static bool get supported => !kIsWeb && (Platform.isMacOS || Platform.isIOS);
+  static bool get supported => !kIsWeb && (Platform.isMacOS || Platform.isIOS || Platform.isAndroid);
 
   void start() {
     if (!supported) return;

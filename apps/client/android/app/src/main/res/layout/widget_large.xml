@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Большой виджет (4×4): глобус из символов, как на главном экране, состояние, сервер, секундомер, кнопка. -->
+<!-- Большой виджет (4×4): вращающийся глобус из символов, сервер, секундомер, список серверов и кнопка. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -38,65 +38,140 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/globe"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="6dp"
         android:layout_weight="1"
-        android:autoSizeMaxTextSize="13sp"
-        android:autoSizeMinTextSize="5sp"
-        android:autoSizeTextType="uniform"
-        android:fontFamily="monospace"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:text="@string/widget_globe"
-        android:textColor="#555555"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:minHeight="90dp"
+        android:orientation="horizontal">
+
+        <ViewFlipper
+            android:id="@+id/globe"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:autoStart="true"
+            android:flipInterval="250">
+
+            <!-- для картинки в списке виджетов; при отрисовке заменяется кадрами -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:autoSizeMaxTextSize="11sp"
+                android:autoSizeMinTextSize="4sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="@string/widget_globe"
+                android:textColor="#555555"
+                android:textStyle="bold" />
+        </ViewFlipper>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:includeFontPadding="false"
+                android:text="СЕРВЕР"
+                android:textColor="#555555"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/server"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:text="AstatVPN"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/picked"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#999999"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <Chronometer
+                android:id="@+id/timer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:fontFamily="monospace"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#4ADE80"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#262626" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/servers_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:baselineAligned="true"
-        android:orientation="horizontal">
+        android:layout_marginTop="8dp"
+        android:fontFamily="monospace"
+        android:text="Откройте приложение, чтобы здесь появились серверы"
+        android:textColor="#555555"
+        android:textSize="10sp" />
 
-        <TextView
-            android:id="@+id/server"
+    <LinearLayout
+        android:id="@+id/servers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/servers_left"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="AstatVPN"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:orientation="vertical" />
 
-        <Chronometer
-            android:id="@+id/timer"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/servers_right"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:fontFamily="monospace"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="#4ADE80"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/widget_button"
         android:fontFamily="monospace"
         android:gravity="center"

@@ -36,6 +36,24 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
+        // список серверов для большого виджета на рабочем столе (AstatWidget, lib/core/widget_bridge.dart)
+        MethodChannel(messenger, "astat/widget").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "token" -> result.success(WidgetServers.token(this))
+                "servers" -> {
+                    val items = (call.argument<List<*>>("items") ?: emptyList<Any>()).filterIsInstance<Map<*, *>>()
+                    val selected = call.argument<String>("selected")
+                    val app = applicationContext
+                    io.execute {
+                        if (WidgetServers.save(app, items, selected)) AstatWidget.refreshAll(app)
+                    }
+                    result.success(null)
+                }
+                "update" -> result.success(null)
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, "astat/display").setMethodCallHandler { call, result ->
             if (call.method == "isTelevision") {
                 val uiMode = getSystemService(UiModeManager::class.java)

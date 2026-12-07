@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Один кадр вращающегося глобуса в большом виджете (кадры листает ViewFlipper). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/frame"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoSizeMaxTextSize="11sp"
+    android:autoSizeMinTextSize="4sp"
+    android:autoSizeTextType="uniform"
+    android:fontFamily="monospace"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:lineSpacingMultiplier="1"
+    android:textColor="#555555"
+    android:textStyle="bold" />
