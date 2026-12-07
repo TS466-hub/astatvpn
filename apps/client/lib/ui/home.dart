@@ -111,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final windowHeight = viewport.height;
     final tightColumns = widget.television || viewport.width < 960;
     final minWideGlobeHeight = (windowHeight * 0.375).clamp(96.0, 180.0);
-    final globeHeight = widget.wide ? (windowHeight * 0.30).clamp(minWideGlobeHeight, 280.0) : (windowHeight * 0.36).clamp(180.0, 300.0);
+    final globeHeight = widget.wide ? (windowHeight * (widget.television ? 0.42 : 0.34)).clamp(minWideGlobeHeight, 320.0) : (windowHeight * 0.36).clamp(180.0, 300.0);
     final connected = state == VpnState.connected;
     final accent = connected ? c.ok : c.text;
     final globe = AsciiGlobe(mode: mode, color: connected ? c.ok : null);
@@ -181,7 +181,9 @@ class _HomeScreenState extends State<HomeScreen> {
               alignment: Alignment.center,
               children: [
                 Positioned.fill(child: globe),
-                if (server != null && !app.needsService) _PowerBadge(state: state, busy: app.busy, color: accent),
+                if (server != null && !app.needsService)
+                  // значок не должен закрывать маленький глобус в альбомной раскладке
+                  LayoutBuilder(builder: (context, box) => _PowerBadge(state: state, busy: app.busy, color: accent, size: (box.biggest.shortestSide * 0.2).clamp(30.0, 52.0))),
               ],
             ),
           ),
@@ -498,10 +500,11 @@ class _TimerState extends State<_Timer> {
 
 /// Значок питания поверх глобуса: показывает, что глобус — кнопка. Во время подключения — индикатор.
 class _PowerBadge extends StatelessWidget {
-  const _PowerBadge({required this.state, required this.busy, required this.color});
+  const _PowerBadge({required this.state, required this.busy, required this.color, this.size = 52});
   final VpnState state;
   final bool busy;
   final Color color;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -509,15 +512,15 @@ class _PowerBadge extends StatelessWidget {
     final working = busy || state == VpnState.connecting || state == VpnState.stopping;
     return IgnorePointer(
       child: Container(
-        width: 52,
-        height: 52,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: c.bg.withValues(alpha: 0.82),
           shape: BoxShape.circle,
           border: Border.all(color: state == VpnState.connected ? color : c.border, width: 1.5),
         ),
         alignment: Alignment.center,
-        child: working ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.text)) : Icon(Icons.power_settings_new, size: 26, color: color),
+        child: working ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.text)) : Icon(Icons.power_settings_new, size: size / 2, color: color),
       ),
     );
   }
@@ -651,7 +654,11 @@ class _Speed extends StatelessWidget {
         children: [
           Text(label, style: mono(c.muted, 10, weight: FontWeight.w700, spacing: 0.6)),
           const SizedBox(height: 2),
-          Text(speed == null ? '—' : '${formatBytes(speed)}/с', style: mono(c.text, 15, weight: FontWeight.w700)),
+          FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(speed == null ? '—' : '${formatBytes(speed)}/с', maxLines: 1, style: mono(c.text, 15, weight: FontWeight.w700)),
+        ),
           if (speed != null) _Sparkline(history: history, color: c.ok),
           const SizedBox(height: 2),
           Text(speed == null ? 'нет данных' : 'за сессию ${formatBytes(total)}', style: sans(c.muted, 12)),
