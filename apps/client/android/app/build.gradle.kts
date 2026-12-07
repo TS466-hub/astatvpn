@@ -30,17 +30,23 @@ android {
         versionName = flutter.versionName
     }
 
-    // геобазы ядра: без сжатия копируются на устройство быстрее
-    androidResources {
-        noCompress += "dat"
+    // Размер APK. Геобазы (24 МБ) и библиотеки ядра сжимаются в APK: скачивать в 3 раза меньше.
+    // Геобазы копируются на устройство один раз после установки (Geo.ensure), библиотеки
+    // распаковывает система при установке. Сборки под x86 (эмуляторы на ПК) не выпускаются:
+    // тестовый эмулятор arm64, а телефоны и приставки на x86 почти не встречаются.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            excludes += listOf("lib/x86/**", "lib/x86_64/**")
+        }
     }
 
-    // отдельный APK под каждую архитектуру: ядро занимает около 30 МБ на каждую
+    // отдельный APK под каждую архитектуру и общий (arm64 + arm32) для сайта
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true
         }
     }
