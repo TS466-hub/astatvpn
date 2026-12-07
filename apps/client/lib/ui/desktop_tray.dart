@@ -50,11 +50,11 @@ class DesktopTray {
       icon.setContextMenu(menu);
       // macOS: меню по щелчку, как у других значков строки меню. Windows: левый щелчок открывает окно, правый — меню
       icon.setContextMenuTrigger(Platform.isMacOS ? ContextMenuTrigger.clicked : ContextMenuTrigger.rightClicked);
-      if (Platform.isWindows) {
-        icon.addListener((event) {
-          if (event is TrayIconClickedEvent) _show();
-        });
-      }
+      // Обработчик щелчков nativeapi ставит только при первом подписчике: без него на macOS
+      // значок не реагирует на щелчок и меню не открывается, поэтому подписываемся всегда.
+      icon.addListener((event) {
+        if (Platform.isWindows && event is TrayIconClickedEvent) _show();
+      });
       app.addListener(_update);
       _update();
       icon.setVisible(true);
