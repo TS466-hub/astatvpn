@@ -19,6 +19,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import java.util.concurrent.Executors
 
@@ -34,6 +37,8 @@ class AstatVpnService : VpnService() {
         // Важность канала после создания не меняется, поэтому канал новый; прежний "vpn" удаляется.
         private const val CHANNEL = "vpn_status"
         private const val OLD_CHANNEL = "vpn"
+        private const val GREEN = 0xFF4ADE80.toInt()
+        private const val MUTED = 0xFF999999.toInt()
         private const val NOTIFICATION_ID = 1
     }
 
@@ -236,6 +241,21 @@ class AstatVpnService : VpnService() {
         val server = serverLabel(if (connected) VpnBus.auto else null)
         shownServer = server
         val since = VpnBus.since
+        val timed = connected && since > 0
+        // Свой вид в стиле баннера iOS: чёрный фон, моноширинный шрифт, зелёный «подключено».
+        fun view(layout: Int) = RemoteViews(packageName, layout).apply {
+            setTextViewText(R.id.status, if (connected) "● ПОДКЛЮЧЕНО" else "○ ПОДКЛЮЧЕНИЕ…")
+            setTextColor(R.id.status, if (connected) GREEN else MUTED)
+            setTextViewText(R.id.server, server.ifBlank { "AstatVPN" })
+            if (timed) {
+                // секундомер считает от времени загрузки системы, а не от времени суток
+                setChronometer(R.id.timer, SystemClock.elapsedRealtime() - (System.currentTimeMillis() - since), null, true)
+                setViewVisibility(R.id.timer, View.VISIBLE)
+            } else {
+                setViewVisibility(R.id.timer, View.GONE)
+            }
+            setOnClickPendingIntent(R.id.stop, stop)
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_vpn)
             .setContentTitle(if (connected) "Подключено" else "Подключение…")
@@ -247,14 +267,14 @@ class AstatVpnService : VpnService() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             // состояние VPN не тайна: на экране блокировки показываем уведомление целиком
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setColor(if (connected) 0xFF4ADE80.toInt() else 0xFF9CA3AF.toInt())
+            // чёрная плашка целиком: система разрешает это уведомлениям служб переднего плана
+            .setColor(0xFF000000.toInt())
+            .setColorized(true)
             .setContentIntent(open)
-            .addAction(R.drawable.ic_stat_vpn, "Отключить", stop)
-        if (connected && since > 0) {
-            builder.setWhen(since).setShowWhen(true).setUsesChronometer(true)
-        } else {
-            builder.setShowWhen(false)
-        }
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(view(R.layout.notif_vpn_small))
+            .setCustomBigContentView(view(R.layout.notif_vpn_big))
+            .setShowWhen(false)
         val n: Notification = builder.build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
