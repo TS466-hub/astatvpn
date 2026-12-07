@@ -9,8 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import 'astat_api.dart';
 import 'vpn_desktop.dart';
 
-const appVersion = '0.1.24';
-const appBuildNumber = 25;
+const appVersion = '0.1.25';
+const appBuildNumber = 26;
 const _extensions = {'android': 'apk', 'macos': 'dmg', 'windows': 'exe'};
 const _updates = MethodChannel('astat/updates');
 
