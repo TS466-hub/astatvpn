@@ -505,7 +505,7 @@ class _HoldGlobe extends StatefulWidget {
   final VoidCallback? onHold;
   final VoidCallback? onTap;
 
-  static const holdDuration = Duration(milliseconds: 1200);
+  static const holdDuration = Duration(milliseconds: 600);
 
   /// С какой доли заполнения кольцо дозаполняется само, если палец отпустили.
   static const finishFrom = 0.75;

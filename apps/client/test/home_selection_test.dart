@@ -274,12 +274,12 @@ void main() {
     await tester.tap(find.byType(AsciiGlobe));
     await tester.pump(const Duration(milliseconds: 400));
     expect(vpn.calls, isEmpty);
-    // удержание чуть дольше секунды подключает, а отпускание пальца после этого не отменяет подключение
+    // удержание чуть дольше полсекунды подключает, а отпускание пальца после этого не отменяет подключение
     final hold = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(vpn.calls, isEmpty);
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 350));
     await hold.up();
     await tester.pump();
     expect(vpn.calls, ['start:alpha']);
@@ -292,7 +292,7 @@ void main() {
     // отпустили на 80%: кольцо дозаполняется само и подключает
     final early = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 960));
+    await tester.pump(const Duration(milliseconds: 480));
     await early.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
@@ -303,7 +303,7 @@ void main() {
     expect(vpn.calls.last, 'stop');
     final half = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
     await half.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 800));
