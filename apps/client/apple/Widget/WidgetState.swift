@@ -94,6 +94,32 @@ struct AstatWidgetServers: Codable, Equatable {
 }
 
 #if os(iOS)
+/// Готовые конфигурации серверов: нажатие на сервер в виджете подключает к нему без приложения
+/// (ConnectServerIntent). Строит их приложение, как при обычном подключении. Лежат в общей папке
+/// приложения, как и настройка VPN, которая хранит ту же конфигурацию.
+struct AstatWidgetConfigs: Codable {
+    struct Item: Codable {
+        var id: String
+        var name: String
+        var config: String
+        var autoNames: [String: String]
+    }
+
+    var items: [Item]
+
+    static var fileURL: URL? { AstatGroup.container?.appendingPathComponent("widget-configs.json") }
+
+    static func load() -> AstatWidgetConfigs? {
+        guard let url = fileURL, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(AstatWidgetConfigs.self, from: data)
+    }
+
+    func save() {
+        guard let url = Self.fileURL, let data = try? JSONEncoder().encode(self) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
 extension AstatWidgetState {
     /// Состояние по системной настройке VPN (только в приложении: виджетам она недоступна).
     init(manager: NETunnelProviderManager?) {

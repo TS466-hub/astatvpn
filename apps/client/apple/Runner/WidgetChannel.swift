@@ -41,6 +41,16 @@ enum WidgetChannel {
                 ).save()
                 #endif
                 result(nil)
+            case "configs":
+                #if os(iOS)
+                let items = (args["items"] as? [[String: Any]] ?? []).compactMap { item -> AstatWidgetConfigs.Item? in
+                    guard let id = item["id"] as? String, let config = item["config"] as? String else { return nil }
+                    return AstatWidgetConfigs.Item(id: id, name: item["name"] as? String ?? "", config: config,
+                                                   autoNames: item["autoNames"] as? [String: String] ?? [:])
+                }
+                DispatchQueue.global(qos: .utility).async { AstatWidgetConfigs(items: items).save() }
+                #endif
+                result(nil)
             case "servers":
                 let items = (args["items"] as? [[String: Any]] ?? []).compactMap { item -> AstatWidgetServers.Item? in
                     guard let id = item["id"] as? String, let name = item["name"] as? String else { return nil }

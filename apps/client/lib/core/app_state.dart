@@ -132,6 +132,7 @@ class AppState extends ChangeNotifier {
     data = await storage.load();
     token = await storage.readToken();
     status = await vpn.status();
+    _adoptRunningServer(status);
     if (status.state != VpnState.disconnected && (status.serverName == null || status.serverName == server?.name)) {
       _connectedSelection = _selection;
       _connectedRouting = _routingSignature;
@@ -236,8 +237,26 @@ class AppState extends ChangeNotifier {
       lastError = s.error;
       errorRetryable = true;
     }
+    if (s.state == VpnState.connected && status.state != VpnState.connected && !busy && _adoptRunningServer(s)) {
+      _connectedSelection = _selection;
+      _connectedRouting = _routingSignature;
+    }
     status = s;
     notifyListeners();
+  }
+
+  /// Сервер могли выбрать в виджете на рабочем столе, без приложения: если работает подключение
+  /// к другому серверу текущей подписки, показываем его выбранным. true — выбор изменился.
+  bool _adoptRunningServer(VpnStatus s) {
+    final name = s.serverName;
+    final p = profile;
+    if (s.state == VpnState.disconnected || name == null || p == null || name == server?.name) return false;
+    final match = p.servers.where((e) => e.name == name).firstOrNull;
+    if (match == null) return false;
+    data.serverId = match.id;
+    p.lastServerId = match.id;
+    _save();
+    return true;
   }
 
   /// Экспоненциальное сглаживание: рост виден быстро, спад плавный, без скачков до нуля между пачками данных.

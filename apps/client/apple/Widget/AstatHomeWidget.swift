@@ -33,11 +33,14 @@ struct HomeEntry: TimelineEntry {
 struct HomeProvider: TimelineProvider {
     /// Шаг кадров глобуса. Непрерывной анимации у виджетов нет: глобус поворачивается кадрами расписания.
     static let frameStep: TimeInterval = 2
-    /// Сколько кадров отдаём за раз (10 минут); потом система снова запросит расписание.
-    static let frameCount = 300
+    /// Сколько кадров отдаём за раз (полторы минуты). Длинное расписание iOS обсчитывает долго: виджет
+    /// тогда обновлялся с задержкой и временами показывал серую заглушку. После последнего кадра глобус
+    /// стоит, пока система не запросит расписание снова (она ограничивает, как часто).
+    static let frameCount = 45
 
     func placeholder(in context: Context) -> HomeEntry {
-        HomeEntry(date: Date(), state: .empty)
+        // заглушку iOS показывает, пока ждёт расписание: рисуем в ней настоящее состояние, а не пустое
+        HomeEntry(date: Date(), state: AstatWidgetState.load() ?? .empty, servers: AstatWidgetServers.load())
     }
 
     func getSnapshot(in context: Context, completion: @escaping (HomeEntry) -> Void) {
@@ -175,6 +178,8 @@ struct HomeWidgetView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .widgetBackground(Color.black)
             .environment(\.colorScheme, .dark)
+            // без этого iOS, пока готовит новое расписание, рисует вместо текста серые плашки
+            .unredacted()
     }
 
     @ViewBuilder private var content: some View {
@@ -230,7 +235,7 @@ struct HomeWidgetView: View {
                 }
                 .padding(.vertical, 4)
                 Rectangle().fill(Palette.border).frame(height: 1)
-                ServerList(servers: entry.servers, current: entry.servers?.selected)
+                ServerList(servers: entry.servers, current: entry.servers?.selected, canConnect: state?.ready == true)
                     .padding(.top, 8)
                 Spacer(minLength: 6)
                 ToggleButton(state: state, compact: false)
@@ -291,6 +296,8 @@ private func shortText(_ short: ShortServer, size: CGFloat) -> Text {
 private struct ServerList: View {
     let servers: AstatWidgetServers?
     let current: String?
+    /// Настройка VPN уже есть: к серверу можно подключиться прямо из виджета.
+    let canConnect: Bool
     static let limit = 10
 
     var body: some View {
@@ -330,6 +337,12 @@ private struct ServerList: View {
         .contentShape(Rectangle())
         #if SNAPSHOT
         face
+        #elseif os(iOS)
+        if #available(iOS 17.0, *), canConnect {
+            Button(intent: ConnectServerIntent(serverId: item.id)) { face }.buttonStyle(.plain)
+        } else {
+            Link(destination: Self.url(item.id, token: token)) { face }
+        }
         #else
         Link(destination: Self.url(item.id, token: token)) { face }
         #endif

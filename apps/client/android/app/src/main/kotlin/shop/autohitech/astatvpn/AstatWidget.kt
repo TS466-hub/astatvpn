@@ -20,8 +20,9 @@ import java.security.SecureRandom
 /**
  * Виджеты на рабочем столе: маленький (2×2), средний (4×2) и большой (4×4). Показывают состояние VPN,
  * сервер и время подключения, кнопка подключает и отключает. В большом — вращающийся глобус и список
- * серверов: нажатие на сервер открывает приложение и подключает к нему (ссылка astatvpn://widget, её
- * выполняет lib/core/widget_bridge.dart). Список передаёт приложение (канал astat/widget в MainActivity).
+ * серверов: нажатие на сервер подключает к нему сразу, по готовой конфигурации, которую заранее передало
+ * приложение (канал astat/widget в MainActivity). Без разрешения на VPN нажатие открывает приложение
+ * (ссылка astatvpn://widget, её выполняет lib/core/widget_bridge.dart).
  *
  * Состояние берётся из VpnBus: служба VPN живёт в том же процессе, поэтому, пока туннель работает,
  * VpnBus знает правду. Если процесса нет, туннеля тоже нет, и «отключено» верно.
@@ -40,11 +41,18 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
             toggle(context)
             return
         }
+        if (intent.action == ACTION_SERVER) {
+            install(context)
+            connectTo(context, intent.getStringExtra(EXTRA_ID).orEmpty())
+            return
+        }
         super.onReceive(context, intent)
     }
 
     companion object {
         const val ACTION_TOGGLE = "shop.autohitech.astatvpn.WIDGET_TOGGLE"
+        const val ACTION_SERVER = "shop.autohitech.astatvpn.WIDGET_SERVER"
+        private const val EXTRA_ID = "id"
         private const val GREEN = 0xFF4ADE80.toInt()
         private const val MUTED = 0xFF999999.toInt()
         private const val DIM = 0xFF555555.toInt()
@@ -198,6 +206,7 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
             views.setViewVisibility(R.id.servers, if (items.isEmpty()) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.servers_empty, if (items.isEmpty()) View.VISIBLE else View.GONE)
             val half = (items.size + 1) / 2
+            val canConnect = vpnAllowed(context)
             for ((i, item) in items.withIndex()) {
                 val selected = item.id == list?.selected
                 val row = RemoteViews(context.packageName, R.layout.widget_server_row)
@@ -206,16 +215,41 @@ abstract class AstatWidget(private val layout: Int) : AppWidgetProvider() {
                 row.setTextViewText(R.id.row_name, shortName(item.name))
                 row.setTextColor(R.id.row_name, if (selected) 0xFFFFFFFF.toInt() else MUTED)
                 row.setTextViewText(R.id.row_ping, when { item.ping == null -> ""; item.ping < 0 -> "нет"; else -> item.ping.toString() })
-                row.setOnClickPendingIntent(R.id.row, serverPending(context, i, item.id, list?.token.orEmpty()))
+                row.setOnClickPendingIntent(R.id.row, serverPending(context, i, item.id, list?.token.orEmpty(), canConnect))
                 views.addView(if (i < half) R.id.servers_left else R.id.servers_right, row)
             }
         }
 
-        private fun serverPending(context: Context, index: Int, id: String, token: String): PendingIntent {
+        private fun serverPending(context: Context, index: Int, id: String, token: String, direct: Boolean): PendingIntent {
+            if (direct) {
+                val intent = Intent(context, AstatWidgetLarge::class.java).setAction(ACTION_SERVER).putExtra(EXTRA_ID, id)
+                return PendingIntent.getBroadcast(context, 100 + index, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+            // без разрешения на VPN подключиться из фона нельзя: открываем приложение, оно спросит разрешение
             val uri = Uri.Builder().scheme("astatvpn").authority("widget")
                 .appendQueryParameter("do", "server").appendQueryParameter("id", id).appendQueryParameter("t", token).build()
             val intent = Intent(Intent.ACTION_VIEW, uri, context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return PendingIntent.getActivity(context, 100 + index, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+
+        private fun vpnAllowed(context: Context): Boolean = try { VpnService.prepare(context) == null } catch (_: Exception) { false }
+
+        /** Подключение к серверу из списка: сохраняем его конфигурацию как последнее подключение и запускаем службу. */
+        private fun connectTo(context: Context, id: String) {
+            val entry = WidgetServers.config(context, id)
+            if (entry == null || !vpnAllowed(context)) {
+                refreshAll(context)
+                return
+            }
+            Store.save(context, entry)
+            WidgetServers.select(context, id)
+            refreshAll(context)
+            try {
+                // служба сама переподключается, если туннель уже работает
+                ContextCompat.startForegroundService(context, Intent(context, AstatVpnService::class.java).setAction(AstatVpnService.ACTION_START))
+            } catch (_: Exception) {
+                refreshAll(context)
+            }
         }
 
         /**
@@ -303,6 +337,42 @@ object WidgetServers {
         tmp.writeText(json)
         tmp.renameTo(f)
         return true
+    }
+
+    private fun configsFile(context: Context) = File(context.noBackupFilesDir, "widget-configs.json")
+
+    /** Готовые конфигурации серверов (их строит приложение, как при обычном подключении). */
+    fun saveConfigs(context: Context, items: kotlin.collections.List<Map<*, *>>, filter: String, apps: kotlin.collections.List<String>) {
+        val json = JSONObject().put("filter", filter).put("apps", JSONArray(apps)).put("items", JSONArray(items.map { m ->
+            JSONObject().put("id", m["id"]).put("name", m["name"]).put("config", m["config"])
+                .put("autoNames", JSONObject((m["autoNames"] as? Map<*, *>)?.mapKeys { it.key.toString() } ?: emptyMap<String, Any>()))
+        }))
+        val tmp = File(context.noBackupFilesDir, "widget-configs.json.tmp")
+        tmp.writeText(json.toString())
+        tmp.renameTo(configsFile(context))
+    }
+
+    fun config(context: Context, id: String): Store.Saved? = try {
+        val j = JSONObject(configsFile(context).readText())
+        val arr = j.getJSONArray("items")
+        val item = (0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { it.optString("id") == id }
+        item?.let {
+            val names = it.optJSONObject("autoNames")
+            val autoNames = names?.keys()?.asSequence()?.associateWith { k -> names.optString(k) }?.filterValues { v -> v.isNotEmpty() } ?: emptyMap()
+            val apps = j.optJSONArray("apps") ?: JSONArray()
+            Store.Saved(it.getString("config"), it.optString("name"), j.optString("filter", "off"), (0 until apps.length()).map { i -> apps.getString(i) }, autoNames)
+        }
+    } catch (_: Exception) { null }
+
+    /** Отмечает сервер выбранным, не дожидаясь приложения (оно само подхватит выбор по имени сервера). */
+    fun select(context: Context, id: String) {
+        try {
+            val f = file(context)
+            val j = JSONObject(f.readText()).put("selected", id)
+            val tmp = File(context.noBackupFilesDir, "widget-servers.json.tmp")
+            tmp.writeText(j.toString())
+            tmp.renameTo(f)
+        } catch (_: Exception) {}
     }
 
     fun load(context: Context): List? = try {

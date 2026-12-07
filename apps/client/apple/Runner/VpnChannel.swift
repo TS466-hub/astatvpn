@@ -35,6 +35,7 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
     private var autoNames: [String: String] = [:]
     private var observer: NSObjectProtocol?
     private var stopObserver: NSObjectProtocol?
+    private var serverObserver: NSObjectProtocol?
     private var foregroundObserver: NSObjectProtocol?
     private let work = DispatchQueue(label: "astat.vpn.core")
 
@@ -50,6 +51,10 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
         // «Отключить» в Live Activity: отключил человек, сбоем это не считаем
         channel.stopObserver = NotificationCenter.default.addObserver(forName: .astatVpnStopRequested, object: nil, queue: .main) { [weak channel] _ in
             channel?.userStopped = true
+        }
+        // сервер сменили из виджета: перечитываем настройку VPN (имя сервера, таблицу «Авто», объект подключения)
+        channel.serverObserver = NotificationCenter.default.addObserver(forName: .astatVpnServerChanged, object: nil, queue: .main) { [weak channel] _ in
+            channel?.load { _ in channel?.statusChanged() }
         }
         // Live Activity можно начать только с открытым приложением: при возврате на экран восстанавливаем её
         // (iOS убирает её через 8 часов, а отключение в фоне приложение могло не увидеть)

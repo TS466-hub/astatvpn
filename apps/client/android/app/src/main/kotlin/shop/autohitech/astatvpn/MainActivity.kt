@@ -49,6 +49,15 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(null)
                 }
+                "configs" -> {
+                    // готовые конфигурации серверов: виджет подключает к серверу сам, без приложения
+                    val items = (call.argument<List<*>>("items") ?: emptyList<Any>()).filterIsInstance<Map<*, *>>()
+                    val filter = call.argument<String>("filter") ?: "off"
+                    val apps = call.argument<List<String>>("apps") ?: emptyList()
+                    val app = applicationContext
+                    io.execute { WidgetServers.saveConfigs(app, items, filter, apps) }
+                    result.success(null)
+                }
                 "update" -> result.success(null)
                 else -> result.notImplemented()
             }

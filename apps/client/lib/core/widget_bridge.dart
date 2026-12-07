@@ -4,8 +4,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'dart:convert';
+
 import 'app_state.dart';
+import 'auto_pick.dart';
 import 'models.dart';
+import 'xray_config.dart';
 import 'vpn.dart';
 
 /// Виджеты на рабочем столе macOS, iOS и Android, канал astat/widget (apple/Runner/WidgetChannel.swift).
@@ -14,8 +18,10 @@ import 'vpn.dart';
 /// передаёт его виджетам. Кнопка виджета — ссылка `astatvpn://widget?do=toggle&t=<метка>`.
 /// iOS и Android: состояние пишут нативная часть и туннель (служба VPN), отсюда идёт только список серверов
 /// (на Android канал в MainActivity.kt).
-/// Везде строка сервера в большом виджете — ссылка `astatvpn://widget?do=server&id=<id>&t=<метка>`:
-/// приложение открывается и подключается к этому серверу.
+/// iOS и Android: строка сервера в большом виджете подключает к нему сама, без приложения. Для этого
+/// приложение заранее передаёт готовые конфигурации всех серверов (метод `configs`).
+/// macOS и запасной путь (нет разрешения на VPN): ссылка `astatvpn://widget?do=server&id=<id>&t=<метка>`,
+/// приложение открывается и подключается.
 ///
 /// Приложение выполняет ссылку, только если метка совпала. Её знают приложение и виджет, поэтому
 /// чужая страница не может переключить VPN ссылкой.
@@ -27,6 +33,7 @@ class WidgetBridge {
   String? _token;
   String? _sent;
   String? _sentServers;
+  String? _sentConfigs;
   bool _pendingToggle = false;
   String? _pendingServer;
 
@@ -70,6 +77,33 @@ class WidgetBridge {
     if (key == _sentServers) return;
     _sentServers = key;
     _channel.invokeMethod<void>('servers', args).catchError((Object _) {});
+    if (!Platform.isMacOS) _pushConfigs();
+  }
+
+  /// Конфигурации серверов для подключения прямо из виджета. Строятся заново, только когда меняется
+  /// подписка или настройки (маршруты, фильтр приложений).
+  void _pushConfigs() {
+    final p = app.profile;
+    if (p == null) return;
+    final settings = app.settings;
+    final key = [p.id, p.updatedAt?.millisecondsSinceEpoch, for (final s in p.servers) '${s.id}:${s.name}', jsonEncode(settings.toJson())].join('|');
+    if (key == _sentConfigs) return;
+    _sentConfigs = key;
+    final items = <Map<String, Object?>>[];
+    for (final s in p.servers) {
+      try {
+        items.add({
+          'id': s.id,
+          'name': s.name,
+          'config': jsonEncode(buildXrayConfig(s, settings, tunPlatform)),
+          'autoNames': autoNames(s, p.servers),
+        });
+      } catch (_) {
+        // сервер, который приложение не умеет подключить, в виджете тоже не подключится
+      }
+    }
+    final args = <String, Object?>{'items': items, 'filter': settings.appFilter.name, 'apps': settings.apps};
+    _channel.invokeMethod<void>('configs', args).catchError((Object _) {});
   }
 
   /// Подключение к серверу, выбранному в большом виджете.
@@ -118,7 +152,6 @@ class WidgetBridge {
         return true;
       }
       if (action == 'server') {
-        showWindow();
         final id = link.queryParameters['id'] ?? '';
         if (app.ready && app.canSelectServer) {
           await _connectTo(id);
