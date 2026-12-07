@@ -11,6 +11,8 @@ class MainFlutterWindow: NSWindow {
     self.contentMinSize = NSSize(width: 380, height: 560)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    // состояние VPN для виджетов (apple/Runner/WidgetChannel.swift)
+    WidgetChannel.register(with: flutterViewController.engine.binaryMessenger)
     let updates = FlutterMethodChannel(name: "astat/updates", binaryMessenger: flutterViewController.engine.binaryMessenger)
     updates.setMethodCallHandler { call, result in
       guard call.method == "install" else {

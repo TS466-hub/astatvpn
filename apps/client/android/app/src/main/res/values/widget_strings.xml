@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Глобус для большого виджета: тот же, что на главном экране приложения, повёрнутый к Европе
+         (нарисован один раз сценарием по тем же точкам суши, что lib/ui/land.dart). -->
+    <string name="widget_globe" translatable="false" formatted="false">"         ======+++==         \n      -++**###*****++=-      \n    -+*##%%%%%%%%%.#  =--    \n   -*##%%@@@@@@@@@@@%   --   \n  =*#%%@@@@@@@@@@@@@@@  .--  \n  -**#%%@@@@@@@@@@@@@@@%  =  \n  =*# %@@ @@@@@@@@@@@%%#  -  \n  =** %%    @@@@@@@@@@%% ==  \n  ==:   .   @@@@@@@@@   .=-  \n   --       @ @@@@@@    ==   \n    ---   . %%%%%%%#  ---    \n      ----=     ###----      \n         -----------         "</string>
+    <string name="widget_small_label">AstatVPN · маленький</string>
+    <string name="widget_medium_label">AstatVPN · средний</string>
+    <string name="widget_large_label">AstatVPN · большой</string>
+    <string name="widget_description">Состояние VPN и кнопка подключения</string>
+</resources>

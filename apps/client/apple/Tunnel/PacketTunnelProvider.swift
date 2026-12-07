@@ -61,6 +61,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 self.logger.notice("Tunnel core started")
                 AstatShared.appendLog("Ядро запущено, интерфейс \(self.interfaceName ?? "не определён")")
                 self.startTrafficWriter()
+                // виджеты на рабочем столе: туннель могли включить из настроек iOS, без приложения
+                AstatWidgetState(state: "connected", server: proto.providerConfiguration?["name"] as? String ?? "",
+                                 since: Date().timeIntervalSince1970, ready: true, token: nil).save()
                 completionHandler(nil)
             } catch {
                 self.logger.error("Tunnel core startup failed; see the app journal")
@@ -76,6 +79,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         if let file = AstatShared.trafficFile { try? FileManager.default.removeItem(at: file) }
         try? Core.call("stopXray")
         AstatShared.appendLog("Расширение остановлено (код iOS \(reason.rawValue))")
+        var widget = AstatWidgetState.load() ?? .empty
+        widget.state = "disconnected"
+        widget.since = nil
+        widget.save()
         completionHandler()
     }
 

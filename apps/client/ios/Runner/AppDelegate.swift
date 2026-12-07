@@ -16,5 +16,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     // связь экрана с системным VPN (apple/Runner/VpnChannel.swift)
     vpn = VpnChannel.register(with: engineBridge.applicationRegistrar.messenger())
+    // состояние VPN для виджетов на рабочем столе (apple/Widget/WidgetState.swift)
+    AstatWidgetSync.shared.start()
   }
 }

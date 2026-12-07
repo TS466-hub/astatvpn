@@ -5,11 +5,13 @@ import 'package:app_links/app_links.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'core/app_state.dart';
 import 'core/models.dart';
 import 'core/subscription_link.dart';
 import 'core/vpn_desktop.dart';
+import 'core/widget_bridge.dart';
 import 'ui/desktop_tray.dart';
 import 'ui/home.dart';
 import 'ui/servers.dart';
@@ -30,7 +32,9 @@ Future<void> main() async {
   app.init();
   // значок состояния в трее (macOS и Windows); закрытие окна прячет приложение туда
   DesktopTray(app).start();
-  runApp(AstatApp(app: app, links: links, television: television));
+  // виджеты на рабочем столе macOS (на Android и iOS их обновляет нативная часть)
+  final widgets = WidgetBridge(app)..start();
+  runApp(AstatApp(app: app, links: links, widgets: widgets, television: television));
 }
 
 Future<bool> _isTelevision() async {
@@ -45,9 +49,10 @@ Future<bool> _isTelevision() async {
 }
 
 class AstatApp extends StatelessWidget {
-  const AstatApp({super.key, required this.app, this.links, this.television = false});
+  const AstatApp({super.key, required this.app, this.links, this.widgets, this.television = false});
   final AppState app;
   final Stream<Uri>? links;
+  final WidgetBridge? widgets;
   final bool television;
 
   @override
@@ -83,15 +88,16 @@ class AstatApp extends StatelessWidget {
                   );
                 }
               : null,
-          home: Shell(app: app, links: links, television: television),
+          home: Shell(app: app, links: links, widgets: widgets, television: television),
         ),
       );
 }
 
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.app, this.links, this.television = false});
+  const Shell({super.key, required this.app, this.links, this.widgets, this.television = false});
   final AppState app;
   final Stream<Uri>? links;
+  final WidgetBridge? widgets;
   final bool television;
 
   @override
@@ -124,10 +130,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _links = widget.links?.listen((uri) {
+    _links = widget.links?.listen((uri) async {
+      // кнопка виджета на рабочем столе macOS
+      if (await widget.widgets?.handleLink(uri, showWindow: _showWindow) ?? false) return;
       final link = subscriptionFromAppLink(uri);
       if (link != null && mounted) setState(() => _pendingLink = link);
     }, onError: (Object _) {});
+  }
+
+  void _showWindow() {
+    if (!WidgetBridge.supported) return;
+    try {
+      final window = WindowManager.instance.getCurrent();
+      window?.show();
+      window?.focus();
+    } catch (_) {}
   }
 
   @override

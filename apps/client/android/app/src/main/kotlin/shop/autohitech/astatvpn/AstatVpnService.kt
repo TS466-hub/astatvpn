@@ -72,6 +72,8 @@ class AstatVpnService : VpnService() {
     override fun onCreate() {
         super.onCreate()
         Core.attach(this)
+        // виджеты на рабочем столе перерисовываются при смене состояния
+        AstatWidget.install(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

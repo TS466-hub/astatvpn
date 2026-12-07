@@ -8,6 +8,8 @@ import WidgetKit
 struct AstatWidgets: WidgetBundle {
     var body: some Widget {
         AstatVpnLiveActivity()
+        // виджеты на рабочем столе (apple/Widget/AstatHomeWidget.swift)
+        AstatHomeWidget()
     }
 }
 

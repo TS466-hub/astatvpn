@@ -21,14 +21,21 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		1186759FAF536D2F5705A9BD /* WidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1849EBD08BAE82605C92CF07 /* WidgetChannel.swift */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		4FEB5C3A1AA1AF6F6FB36656 /* MacWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E5354736241BCE5EE7EC46 /* MacWidgets.swift */; };
+		7089FD14F6981B6706F8DB44 /* Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D6426257ABF0AAF223AB82D4 /* Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		A57A70000000000000000001 /* AstatDock.icon in Resources */ = {isa = PBXBuildFile; fileRef = A57A70000000000000000002 /* AstatDock.icon */; };
+		B3A17CBF43F0DDB703F575A9 /* AstatHomeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF6B3866D4A63B92CD99B95D /* AstatHomeWidget.swift */; };
+		C5219A941ED8E3E785170A83 /* WidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FFC5FCC6F74A2D630A801A /* WidgetState.swift */; };
+		CA84792DB7DF7A48F9C9C769 /* WidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FFC5FCC6F74A2D630A801A /* WidgetState.swift */; };
+		F2A42C2B379A7F1862D567CF /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 01111E30239CD874AA68B09A /* Cocoa.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +53,13 @@
 			remoteGlobalIDString = 33CC111A2044C6BA0003C045;
 			remoteInfo = FLX;
 		};
+		6C4835F2CE8AA2810170FFC7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00294A7FBBE10FF6F7454745;
+			remoteInfo = Widgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -59,9 +73,24 @@
 			name = "Bundle Framework";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4F94265D2D6D1EF279AA48CE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7089FD14F6981B6706F8DB44 /* Widgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		01111E30239CD874AA68B09A /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
+		0F2CCE89DA2579E62DBD208B /* Widgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = Widgets.entitlements; path = MacWidget/Widgets.entitlements; sourceTree = "<group>"; };
+		1849EBD08BAE82605C92CF07 /* WidgetChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetChannel.swift; path = Runner/WidgetChannel.swift; sourceTree = "<group>"; };
+		185D697E9497F5EC1C39A363 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = MacWidget/Info.plist; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -78,10 +107,14 @@
 		33E51913231747F40026EE4D /* DebugProfile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DebugProfile.entitlements; sourceTree = "<group>"; };
 		33E51914231749380026EE4D /* Release.entitlements */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.entitlements; path = Release.entitlements; sourceTree = "<group>"; };
 		33E5194F232828860026EE4D /* AppInfo.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AppInfo.xcconfig; sourceTree = "<group>"; };
+		62FFC5FCC6F74A2D630A801A /* WidgetState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetState.swift; path = Widget/WidgetState.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		A3E5354736241BCE5EE7EC46 /* MacWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacWidgets.swift; path = MacWidget/MacWidgets.swift; sourceTree = "<group>"; };
 		A57A70000000000000000002 /* AstatDock.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Runner/AstatDock.icon; sourceTree = SOURCE_ROOT; };
+		CF6B3866D4A63B92CD99B95D /* AstatHomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AstatHomeWidget.swift; path = Widget/AstatHomeWidget.swift; sourceTree = "<group>"; };
+		D6426257ABF0AAF223AB82D4 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,6 +130,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3A0CC844DBEB0BAAF88C1846 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F2A42C2B379A7F1862D567CF /* Cocoa.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -130,6 +171,7 @@
 				331C80D6294CF71000263BE5 /* RunnerTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
 				D73912EC22F37F3D000D13A0 /* Frameworks */,
+				EE3187938909F79AE9E60032 /* Apple */,
 			);
 			sourceTree = "<group>";
 		};
@@ -138,6 +180,7 @@
 			children = (
 				33CC10ED2044A3C60003C045 /* AstatVPN.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
+				D6426257ABF0AAF223AB82D4 /* Widgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -181,13 +224,53 @@
 		D73912EC22F37F3D000D13A0 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				FDE5FB299A8A2F654A2004DE /* OS X */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		EE3187938909F79AE9E60032 /* Apple */ = {
+			isa = PBXGroup;
+			children = (
+				62FFC5FCC6F74A2D630A801A /* WidgetState.swift */,
+				CF6B3866D4A63B92CD99B95D /* AstatHomeWidget.swift */,
+				A3E5354736241BCE5EE7EC46 /* MacWidgets.swift */,
+				1849EBD08BAE82605C92CF07 /* WidgetChannel.swift */,
+				185D697E9497F5EC1C39A363 /* Info.plist */,
+				0F2CCE89DA2579E62DBD208B /* Widgets.entitlements */,
+			);
+			name = Apple;
+			path = ../apple;
+			sourceTree = "<group>";
+		};
+		FDE5FB299A8A2F654A2004DE /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				01111E30239CD874AA68B09A /* Cocoa.framework */,
+			);
+			name = "OS X";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		00294A7FBBE10FF6F7454745 /* Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 16D40DC61C7011918B3256C6 /* Build configuration list for PBXNativeTarget "Widgets" */;
+			buildPhases = (
+				A59F91F5B22EE19CAD905309 /* Sources */,
+				3A0CC844DBEB0BAAF88C1846 /* Frameworks */,
+				F60D2C04A872F5F635A42833 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Widgets;
+			productName = Widgets;
+			productReference = D6426257ABF0AAF223AB82D4 /* Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C80D4294CF70F00263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C80DE294CF71000263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -216,11 +299,13 @@
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				2BA7737D3EAB69046BAEACF5 /* Служба AstatVPN */,
+				4F94265D2D6D1EF279AA48CE /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
+				2E70F0B6BE6B9D76ABD8EAE2 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -280,6 +365,7 @@
 				33CC10EC2044A3C60003C045 /* Runner */,
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
+				00294A7FBBE10FF6F7454745 /* Widgets */,
 			);
 		};
 /* End PBXProject section */
@@ -299,6 +385,13 @@
 				33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */,
 				A57A70000000000000000001 /* AstatDock.icon in Resources */,
 				33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F60D2C04A872F5F635A42833 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -380,12 +473,30 @@
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
+				C5219A941ED8E3E785170A83 /* WidgetState.swift in Sources */,
+				1186759FAF536D2F5705A9BD /* WidgetChannel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A59F91F5B22EE19CAD905309 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA84792DB7DF7A48F9C9C769 /* WidgetState.swift in Sources */,
+				B3A17CBF43F0DDB703F575A9 /* AstatHomeWidget.swift in Sources */,
+				4FEB5C3A1AA1AF6F6FB36656 /* MacWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2E70F0B6BE6B9D76ABD8EAE2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Widgets;
+			target = 00294A7FBBE10FF6F7454745 /* Widgets */;
+			targetProxy = 6C4835F2CE8AA2810170FFC7 /* PBXContainerItemProxy */;
+		};
 		331C80DA294CF71000263BE5 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 33CC10EC2044A3C60003C045 /* Runner */;
@@ -411,6 +522,62 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		1C2F55FE48561B59FC7FBACD /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33CEB47722A0578A004F2AC0 /* Flutter-Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../apple/MacWidget/Widgets.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/MacWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.widgets;
+				PRODUCT_NAME = Widgets;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Profile;
+		};
+		2D4B3D6B95C487C22FFC5BD8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33CEB47722A0578A004F2AC0 /* Flutter-Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../apple/MacWidget/Widgets.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/MacWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.widgets;
+				PRODUCT_NAME = Widgets;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 		331C80DB294CF71000263BE5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -692,9 +859,47 @@
 			};
 			name = Release;
 		};
+		4493551168F25BB430873202 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 33CEB47722A0578A004F2AC0 /* Flutter-Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ../apple/MacWidget/Widgets.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ../apple/MacWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.widgets;
+				PRODUCT_NAME = Widgets;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		16D40DC61C7011918B3256C6 /* Build configuration list for PBXNativeTarget "Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4493551168F25BB430873202 /* Release */,
+				2D4B3D6B95C487C22FFC5BD8 /* Debug */,
+				1C2F55FE48561B59FC7FBACD /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C80DE294CF71000263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
