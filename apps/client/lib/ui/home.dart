@@ -507,6 +507,9 @@ class _HoldGlobe extends StatefulWidget {
 
   static const holdDuration = Duration(milliseconds: 1200);
 
+  /// С какой доли заполнения кольцо дозаполняется само, если палец отпустили.
+  static const finishFrom = 0.75;
+
   @override
   State<_HoldGlobe> createState() => _HoldGlobeState();
 }
@@ -556,6 +559,11 @@ class _HoldGlobeState extends State<_HoldGlobe> with TickerProviderStateMixin {
 
   void _up() {
     if (_hold.isCompleted) return;
+    // кольцо почти заполнено: дозаполняем само и подключаем, как будто дождались
+    if (_hold.value >= _HoldGlobe.finishFrom && widget.onHold != null) {
+      _hold.animateTo(1, duration: const Duration(milliseconds: 150));
+      return;
+    }
     // отпустили раньше: кольцо быстро сматывается обратно
     _hold.animateBack(0, duration: const Duration(milliseconds: 250));
   }

@@ -34,6 +34,9 @@ class _FakeVpn extends Vpn {
   Future<void> stop() async {
     calls.add('stop');
     app.status = const VpnStatus();
+    // настоящая служба сообщает об отключении через поток состояний, а он обновляет экран
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    app.notifyListeners();
   }
 
   @override
@@ -286,6 +289,25 @@ void main() {
     await tester.tap(find.byType(AsciiGlobe));
     await tester.pump();
     expect(vpn.calls, ['start:alpha', 'stop']);
+    // отпустили на 80%: кольцо дозаполняется само и подключает
+    final early = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 960));
+    await early.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(vpn.calls, ['start:alpha', 'stop', 'start:alpha']);
+    // а на половине — нет
+    await tester.tap(find.byType(AsciiGlobe));
+    await tester.pump(const Duration(seconds: 1));
+    expect(vpn.calls.last, 'stop');
+    final half = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await half.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(vpn.calls.where((c) => c.startsWith('start')).length, 2);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
