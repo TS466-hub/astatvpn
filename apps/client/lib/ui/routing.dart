@@ -38,16 +38,8 @@ class RoutingScreen extends StatelessWidget {
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text('Удалить «$name»?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Отмена'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Удалить'),
-          ),
-        ],
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+        actions: dialogActions(dialog, cancel: 'ОТМЕНА', confirm: 'УДАЛИТЬ'),
       ),
     );
     if (confirmed != true || !context.mounted) return;

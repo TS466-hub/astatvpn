@@ -160,10 +160,8 @@ class _UpdateRowState extends State<_UpdateRow> {
           title: Text('Доступна версия ${update.version}'),
           content: Text(update.notes.isEmpty ? 'После скачивания начнётся установка.' : update.notes),
           scrollable: true,
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Позже')),
-            TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Скачать обновление')),
-          ],
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+          actions: dialogActions(dialog, cancel: 'ПОЗЖЕ', confirm: 'СКАЧАТЬ'),
         ),
       );
       if (download == true && mounted) await startUpdateDownload(context, widget.app, update);
@@ -267,7 +265,7 @@ class _AppsScreenState extends State<AppsScreen> {
                   ),
                   Expanded(
                     child: _apps == null
-                        ? Center(child: Text('загрузка…', style: mono(c.muted, 13)))
+                        ? Center(child: Text('загрузка…', style: sans(c.muted, 14)))
                         : ListView.builder(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             itemCount: list.length,
@@ -285,7 +283,7 @@ class _AppsScreenState extends State<AppsScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Text('Изменения применяются при следующем подключении.', style: mono(c.muted, 11)),
+                    child: Text('Изменения применяются при следующем подключении.', style: sans(c.muted, 12)),
                   ),
                 ],
               ]),

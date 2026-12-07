@@ -195,7 +195,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: mono(c.muted, 12),
+                        style: sans(c.muted, 13),
                       ),
                     ),
                   ),

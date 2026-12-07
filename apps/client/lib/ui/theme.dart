@@ -121,7 +121,7 @@ ThemeData buildTheme(Brightness brightness, {bool television = false}) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: c.border)),
       titleTextStyle: mono(c.text, 16, weight: FontWeight.w700),
-      contentTextStyle: mono(c.muted, 13, height: 1.5),
+      contentTextStyle: sans(c.muted, 14, height: 1.45),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surface,

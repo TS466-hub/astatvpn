@@ -155,6 +155,15 @@ class RowsPanel extends StatelessWidget {
       );
 }
 
+/// Кнопки окна подтверждения в общем стиле: контурная «отмена» и залитое действие.
+List<Widget> dialogActions(BuildContext dialog, {required String cancel, required String confirm}) => [
+      Row(children: [
+        Expanded(child: AstatButton(cancel, ghost: true, small: true, onTap: () => Navigator.of(dialog).pop(false))),
+        const SizedBox(width: 10),
+        Expanded(child: AstatButton(confirm, small: true, onTap: () => Navigator.of(dialog).pop(true))),
+      ]),
+    ];
+
 void toast(BuildContext context, String text) {
   final m = ScaffoldMessenger.maybeOf(context);
   m?.hideCurrentSnackBar();

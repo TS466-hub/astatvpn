@@ -181,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
         else
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('Подтвердите вход в боте. Приложение продолжит само, как только бот ответит.', style: mono(c.text, 13, height: 1.5)),
+              Text('Подтвердите вход в боте. Приложение продолжит само, как только бот ответит.', style: sans(c.text, 14, height: 1.45)),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(child: AstatButton('ОТКРЫТЬ БОТА', small: true, onTap: () => launchUrl(Uri.parse(_tgUrl!), mode: LaunchMode.externalApplication))),
@@ -202,7 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         if (_callId != null) ...[
           const SizedBox(height: 12),
-          Text('Вам позвонят. Отвечать не нужно: введите последние 4 цифры входящего номера.', style: mono(c.muted, 12, height: 1.5)),
+          Text('Вам позвонят. Отвечать не нужно: введите последние 4 цифры входящего номера.', style: sans(c.muted, 13, height: 1.45)),
           const SizedBox(height: 12),
           TextField(
             controller: _code,
@@ -226,7 +226,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onSubmitted: (_) => _submitPhone(),
           ),
         ],
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: mono(c.text, 13, height: 1.45))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: sans(c.text, 14, height: 1.4))),
         const SizedBox(height: 14),
         AstatButton(
           switch (_mode) {

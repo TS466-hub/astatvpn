@@ -12,7 +12,11 @@ class ServerRow extends StatelessWidget {
     this.onLongPress,
     this.focusNode,
     this.subtitle,
+    this.active = false,
   });
+
+  /// Через этот сервер сейчас идёт подключение: отметка зелёная.
+  final bool active;
   /// Подпись под именем; по умолчанию протокол (у «Авто» подписи нет).
   final String? subtitle;
   final ServerEntry server;
@@ -37,7 +41,7 @@ class ServerRow extends StatelessWidget {
           color: selected ? c.surface2 : null,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(children: [
-            Text(selected ? '>' : ' ', style: mono(c.text, 14, weight: FontWeight.w800)),
+            Text(selected ? '>' : ' ', style: mono(active ? c.ok : c.text, 14, weight: FontWeight.w800)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

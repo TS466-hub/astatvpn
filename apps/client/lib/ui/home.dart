@@ -327,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ServerRow(
                               server: choice,
                               selected: server?.id == choice.id,
+                              active: connected && !app.needsReconnect && server?.id == choice.id,
                               focusNode: widget.television && index == 0 ? _firstServerFocus : null,
                               subtitle: choice.auto ? _serverHint(choice) : null,
                               onTap: app.canSelectServer ? () => app.selectServer(profile, choice, reconnectImmediately: false) : null,

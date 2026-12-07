@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
+import '../core/vpn.dart';
 import 'home.dart';
 import 'server_row.dart';
 import 'theme.dart';
@@ -15,6 +16,7 @@ class ServersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final profiles = app.profiles;
+    final connected = app.status.state == VpnState.connected;
     return PageBody(children: [
       Padding(
         padding: const EdgeInsets.only(top: 10),
@@ -23,11 +25,12 @@ class ServersScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: AstatButton(
-              'ЗАМЕРИТЬ',
+              'ПИНГ',
               ghost: true,
               small: true,
               loading: app.pinging,
-              onTap: profiles.isEmpty
+              // замер идёт мимо туннеля, поэтому только при выключенном VPN, как и на главной
+              onTap: profiles.isEmpty || app.status.state != VpnState.disconnected || app.busy
                   ? null
                   : () async {
                       for (final p in List.of(profiles)) {
@@ -39,10 +42,15 @@ class ServersScreen extends StatelessWidget {
           ),
         ]),
       ),
+      if (profiles.isNotEmpty && app.status.state != VpnState.disconnected)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, left: 2),
+          child: Text('Пинг проверяется при выключенном VPN', style: sans(c.muted, 12)),
+        ),
       if (profiles.isEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 60),
-          child: Text('Серверов пока нет.\nДобавьте подписку или войдите в аккаунт ASTAT.', textAlign: TextAlign.center, style: mono(c.muted, 13, height: 1.6)),
+          child: Text('Серверов пока нет.\nДобавьте подписку или войдите в аккаунт ASTAT.', textAlign: TextAlign.center, style: sans(c.muted, 14, height: 1.5)),
         ),
       for (final p in profiles) ...[
         _ProfileHeader(
@@ -55,13 +63,17 @@ class ServersScreen extends StatelessWidget {
           ]),
         ),
         if (p.lastError != null)
-          Padding(padding: const EdgeInsets.only(bottom: 8, left: 2), child: Text('Не удалось обновить: ${p.lastError}', style: mono(c.text, 12, height: 1.45))),
+          Padding(padding: const EdgeInsets.only(bottom: 8, left: 2), child: Text('Не удалось обновить: ${p.lastError}', style: sans(c.text, 13, height: 1.4))),
         if (!p.collapsed)
           RowsPanel(children: [
             for (final s in p.servers)
               ServerRow(
                 server: s,
                 selected: app.profile?.id == p.id && app.server?.id == s.id,
+                active: connected && !app.needsReconnect && app.profile?.id == p.id && app.server?.id == s.id,
+                subtitle: s.auto && app.profile?.id == p.id && app.server?.id == s.id && app.autoServer != null
+                    ? 'сейчас ${app.autoServer!.name}'
+                    : null,
                 onTap: () => app.selectServer(p, s),
                 onLongPress: p.kind == ProfileKind.local ? () => _confirmRemoveServer(context, p, s) : null,
               ),
@@ -147,7 +159,7 @@ class _ProfileHeader extends StatelessWidget {
                   if (collapsed)
                     Padding(
                       padding: const EdgeInsets.only(top: 4, left: 32),
-                      child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(c.muted, 11)),
+                      child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(c.muted, 12)),
                     ),
                 ]),
               ),
