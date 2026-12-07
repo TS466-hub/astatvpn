@@ -5,14 +5,14 @@
 ;   2. flutter build windows --release   — на Windows; служба и её файлы попадут в каталог сборки сами
 ;   3. iscc windows\installer\astatvpn.iss            (x64)
 ;      iscc /DArch=arm64 windows\installer\astatvpn.iss  (ARM64)
-;      версия: /DAppVersion=0.1.21
+;      версия: /DAppVersion=0.1.22
 ;
 ; Приложение ставится для всех пользователей в Program Files, и каталог выбрать нельзя. Это сделано намеренно:
 ; служба работает с правами системы и загружает wintun.dll и геобазы из своего каталога, поэтому каталог
 ; должен быть закрыт от записи для обычных программ. Program Files таким и является.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.21"
+  #define AppVersion "0.1.22"
 #endif
 #ifndef Arch
   #define Arch "x64"

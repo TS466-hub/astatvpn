@@ -266,10 +266,23 @@ void main() {
     vpn.app = app;
     app.profiles.add(Profile(id: 'phone', name: 'Подписка', kind: ProfileKind.url, servers: [_server('alpha')]));
     await tester.pumpWidget(AstatApp(app: app));
+    expect(find.text('удерживайте глобус, чтобы подключить'), findsOneWidget);
+    // короткое нажатие не подключает
     await tester.tap(find.byType(AsciiGlobe));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(vpn.calls, isEmpty);
+    // удержание чуть дольше секунды подключает, а отпускание пальца после этого не отменяет подключение
+    final hold = await tester.startGesture(tester.getCenter(find.byType(AsciiGlobe)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(vpn.calls, isEmpty);
+    await tester.pump(const Duration(milliseconds: 700));
+    await hold.up();
     await tester.pump();
     expect(vpn.calls, ['start:alpha']);
     expect(find.text('ПОДКЛЮЧЕНО'), findsOneWidget);
+    // отключение — обычным нажатием
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byType(AsciiGlobe));
     await tester.pump();
     expect(vpn.calls, ['start:alpha', 'stop']);

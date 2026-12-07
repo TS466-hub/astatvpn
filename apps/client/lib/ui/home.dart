@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -151,43 +152,25 @@ class _HomeScreenState extends State<HomeScreen> {
           )
         : null;
 
-    // Глобус — главная кнопка: подключает и отключает. Значок питания в центре показывает, что на него можно нажать.
-    // Глобус подключает, отключает и отменяет подключение: отдельной кнопки «Отключить» нет (кроме телевизора).
-    final globeTap = switch (state) {
+    // Глобус — главная кнопка. Подключение — удержанием (кольцо из # заполняется), чтобы не включить VPN случайно;
+    // отключение и отмена — обычным нажатием. Отдельной кнопки «Отключить» нет (кроме телевизора).
+    final canConnect = server != null && !app.needsService && !app.busy && state == VpnState.disconnected && app.canSelectServer;
+    final VoidCallback? tapAction = switch (state) {
       _ when server == null || app.needsService || app.busy => null,
       VpnState.connecting => app.disconnect,
-      VpnState.stopping => null,
-      _ => app.canSelectServer ? app.toggle : null,
+      VpnState.connected => app.canSelectServer ? app.toggle : null,
+      _ => null,
     };
     final globeControl = ExcludeFocus(
       // на телевизоре для пульта есть отдельная кнопка
       excluding: widget.television,
-      child: Semantics(
-        button: true,
-        enabled: globeTap != null,
-        label: switch (state) {
-          VpnState.disconnected => 'Подключить',
-          VpnState.connecting => 'Отменить подключение',
-          _ => 'Отключить',
-        },
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: globeTap,
-            canRequestFocus: globeTap != null,
-            customBorder: const CircleBorder(),
-            hoverColor: Colors.transparent,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(child: globe),
-                if (server != null && !app.needsService)
-                  // значок не должен закрывать маленький глобус в альбомной раскладке
-                  LayoutBuilder(builder: (context, box) => _PowerBadge(state: state, busy: app.busy, color: accent, size: (box.biggest.shortestSide * 0.2).clamp(30.0, 52.0))),
-              ],
-            ),
-          ),
-        ),
+      child: _HoldGlobe(
+        globe: globe,
+        state: state,
+        working: app.busy || state == VpnState.connecting || state == VpnState.stopping,
+        color: accent,
+        onHold: canConnect ? app.toggle : null,
+        onTap: tapAction,
       ),
     );
 
@@ -224,6 +207,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ] else if (server == null) ...[
         const SizedBox(height: 6),
         Text('добавьте подписку, чтобы начать', textAlign: TextAlign.center, style: sans(c.muted, 13)),
+      ] else if (canConnect && !widget.television) ...[
+        const SizedBox(height: 6),
+        Text('удерживайте глобус, чтобы подключить', textAlign: TextAlign.center, style: sans(c.muted, 13)),
       ],
       const SizedBox(height: 14),
       if (!widget.wide && speeds != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: speeds),
@@ -415,17 +401,26 @@ class _HomeScreenState extends State<HomeScreen> {
         canRequestFocus: enabled,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Row(children: [
-            Expanded(
-              child: Text.rich(TextSpan(children: [
-                TextSpan(text: 'Проверить пинг', style: sans(connected ? c.muted : c.text, 14, weight: FontWeight.w500)),
-                if (connected) TextSpan(text: '  при выключенном VPN', style: sans(c.muted, 12)),
-              ])),
-            ),
-            app.pinging
-                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.text))
-                : Text('↻', style: mono(connected ? c.muted : c.text, 15, weight: FontWeight.w700)),
-          ]),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Проверить пинг',
+                        style: sans(connected ? c.muted : c.text, 14, weight: FontWeight.w500),
+                      ),
+                      if (connected) TextSpan(text: '  при выключенном VPN', style: sans(c.muted, 12)),
+                    ],
+                  ),
+                ),
+              ),
+              app.pinging
+                  ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.text))
+                  : Text('↻', style: mono(connected ? c.muted : c.text, 15, weight: FontWeight.w700)),
+            ],
+          ),
         ),
       ),
     );
@@ -498,30 +493,199 @@ class _TimerState extends State<_Timer> {
   }
 }
 
-/// Значок питания поверх глобуса: показывает, что глобус — кнопка. Во время подключения — индикатор.
-class _PowerBadge extends StatelessWidget {
-  const _PowerBadge({required this.state, required this.busy, required this.color, this.size = 52});
+/// Глобус с кольцом из символов. Пока глобус держат, кольцо заполняется знаками # и через [holdDuration]
+/// вызывается [onHold] (подключение). Обычное нажатие вызывает [onTap] (отключение, отмена).
+/// Во время подключения по кольцу бежит отрезок из #, после подключения кольцо целиком зелёное.
+class _HoldGlobe extends StatefulWidget {
+  const _HoldGlobe({required this.globe, required this.state, required this.working, required this.color, this.onHold, this.onTap});
+  final Widget globe;
   final VpnState state;
-  final bool busy;
+  final bool working;
   final Color color;
-  final double size;
+  final VoidCallback? onHold;
+  final VoidCallback? onTap;
+
+  static const holdDuration = Duration(milliseconds: 1200);
+
+  @override
+  State<_HoldGlobe> createState() => _HoldGlobeState();
+}
+
+class _HoldGlobeState extends State<_HoldGlobe> with TickerProviderStateMixin {
+  late final _hold = AnimationController(vsync: this, duration: _HoldGlobe.holdDuration)..addStatusListener(_holdStatus);
+  late final _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  DateTime? _pointerAt;
+  // удержание сработало: отпускание пальца после него не должно считаться нажатием (оно бы отменило подключение)
+  bool _holdFired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSpin();
+  }
+
+  @override
+  void didUpdateWidget(_HoldGlobe old) {
+    super.didUpdateWidget(old);
+    _syncSpin();
+    if (widget.onHold == null && _hold.value > 0 && !_hold.isAnimating) _hold.value = 0;
+    if (widget.state != VpnState.disconnected) _hold.value = 0;
+  }
+
+  void _syncSpin() {
+    if (widget.working && !_spin.isAnimating) _spin.repeat();
+    if (!widget.working && _spin.isAnimating) _spin.stop();
+  }
+
+  void _holdStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    final action = widget.onHold;
+    if (action == null) return;
+    _holdFired = true;
+    HapticFeedback.mediumImpact();
+    action();
+  }
+
+  void _down() {
+    _pointerAt = DateTime.now();
+    _holdFired = false;
+    if (widget.onHold == null) return;
+    HapticFeedback.selectionClick();
+    _hold.forward();
+  }
+
+  void _up() {
+    if (_hold.isCompleted) return;
+    // отпустили раньше: кольцо быстро сматывается обратно
+    _hold.animateBack(0, duration: const Duration(milliseconds: 250));
+  }
+
+  // Нажатие с клавиатуры или через экранный диктор (без пальца и мыши) подключает сразу: удерживать там нечем.
+  void _activate() {
+    if (_holdFired) {
+      _holdFired = false;
+      return;
+    }
+    final pointer = _pointerAt != null && DateTime.now().difference(_pointerAt!) < const Duration(seconds: 3);
+    if (widget.onTap != null) {
+      widget.onTap!();
+    } else if (!pointer) {
+      widget.onHold?.call();
+    }
+  }
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    _spin.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
-    final working = busy || state == VpnState.connecting || state == VpnState.stopping;
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: c.bg.withValues(alpha: 0.82),
-          shape: BoxShape.circle,
-          border: Border.all(color: state == VpnState.connected ? color : c.border, width: 1.5),
+    final enabled = widget.onHold != null || widget.onTap != null;
+    // кольцо и область нажатия — квадрат по центру, даже если места больше по ширине
+    return LayoutBuilder(
+      builder: (context, outer) => Center(
+        child: SizedBox.square(
+          dimension: outer.biggest.shortestSide,
+          child: Semantics(
+            button: true,
+            enabled: enabled,
+            label: switch (widget.state) {
+              VpnState.disconnected => 'Подключить',
+              VpnState.connecting => 'Отменить подключение',
+              _ => 'Отключить',
+            },
+            onTap: enabled ? () => (widget.onTap ?? widget.onHold)!() : null,
+            excludeSemantics: true,
+            child: Listener(
+              onPointerDown: enabled ? (_) => _down() : null,
+              onPointerUp: (_) => _up(),
+              onPointerCancel: (_) => _up(),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: enabled ? _activate : null,
+                  canRequestFocus: enabled,
+                  customBorder: const CircleBorder(),
+                  hoverColor: Colors.transparent,
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final size = box.biggest.shortestSide;
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Padding(padding: EdgeInsets.all(size * 0.07), child: widget.globe),
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: AnimatedBuilder(
+                                animation: Listenable.merge([_hold, _spin]),
+                                builder: (context, _) => _HashRing(
+                                  size: size,
+                                  color: widget.color,
+                                  dim: context.c.muted,
+                                  full: widget.state == VpnState.connected && !widget.working,
+                                  fill: _hold.value,
+                                  spin: widget.working ? _spin.value : null,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        alignment: Alignment.center,
-        child: working ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.text)) : Icon(Icons.power_settings_new, size: size / 2, color: color),
       ),
+    );
+  }
+}
+
+/// Кольцо из символов: · — пусто, # — заполнено.
+class _HashRing extends StatelessWidget {
+  const _HashRing({required this.size, required this.color, required this.dim, required this.full, required this.fill, this.spin});
+  final double size;
+  final Color color;
+  final Color dim;
+  final bool full;
+  final double fill;
+  final double? spin;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = (size / 7).clamp(24, 44).round();
+    final font = (size * 0.05).clamp(8.0, 14.0);
+    final radius = size / 2 - font * 0.8;
+    final center = size / 2;
+    final items = <Widget>[];
+    for (var i = 0; i < count; i++) {
+      final t = i / count;
+      bool lit;
+      if (spin != null) {
+        final d = (t - spin! + 1) % 1;
+        lit = d < 0.22;
+      } else {
+        lit = full || t < fill;
+      }
+      final a = t * math.pi * 2;
+      items.add(
+        Positioned(
+          left: center + math.sin(a) * radius - font * 0.32,
+          top: center - math.cos(a) * radius - font * 0.62,
+          child: Text(lit ? '#' : '·', style: mono(lit ? color : dim.withValues(alpha: 0.45), font, weight: FontWeight.w700, height: 1)),
+        ),
+      );
+    }
+    return SizedBox.square(
+      dimension: size,
+      child: Stack(clipBehavior: Clip.none, children: items),
     );
   }
 }
@@ -655,10 +819,10 @@ class _Speed extends StatelessWidget {
           Text(label, style: mono(c.muted, 10, weight: FontWeight.w700, spacing: 0.6)),
           const SizedBox(height: 2),
           FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(speed == null ? '—' : '${formatBytes(speed)}/с', maxLines: 1, style: mono(c.text, 15, weight: FontWeight.w700)),
-        ),
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(speed == null ? '—' : '${formatBytes(speed)}/с', maxLines: 1, style: mono(c.text, 15, weight: FontWeight.w700)),
+          ),
           if (speed != null) _Sparkline(history: history, color: c.ok),
           const SizedBox(height: 2),
           Text(speed == null ? 'нет данных' : 'за сессию ${formatBytes(total)}', style: sans(c.muted, 12)),
