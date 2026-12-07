@@ -35,11 +35,13 @@ app_group_file = file_in(group, 'Shared/AppGroup.swift')
 state = file_in(group, 'Widget/WidgetState.swift')
 intent = file_in(group, 'Widget/WidgetIntent.swift')
 widget = file_in(group, 'Widget/AstatHomeWidget.swift')
+globe = file_in(group, 'Widget/WidgetGlobe.swift')
+channel = file_in(group, 'Runner/WidgetChannel.swift')
 file_in(group, 'LiveActivity/LiveActivity.entitlements')
 
-add_sources(runner, [app_group_file, state, intent])
+add_sources(runner, [app_group_file, state, intent, channel])
 add_sources(tunnel, [app_group_file, state])
-add_sources(activity, [app_group_file, state, intent, widget])
+add_sources(activity, [app_group_file, state, intent, widget, globe])
 activity.build_configurations.each do |config|
   s = config.build_settings
   # виджеты читают состояние VPN из общей папки приложения
@@ -57,13 +59,14 @@ mac_runner = mac.targets.find { |t| t.name == 'Runner' } or abort 'Нет цел
 mac_group = mac.main_group.children.find { |g| g.display_name == 'Apple' } || mac.main_group.new_group('Apple', '../apple')
 m_state = file_in(mac_group, 'Widget/WidgetState.swift')
 m_widget = file_in(mac_group, 'Widget/AstatHomeWidget.swift')
+m_globe = file_in(mac_group, 'Widget/WidgetGlobe.swift')
 m_bundle = file_in(mac_group, 'MacWidget/MacWidgets.swift')
 m_channel = file_in(mac_group, 'Runner/WidgetChannel.swift')
 file_in(mac_group, 'MacWidget/Info.plist')
 file_in(mac_group, 'MacWidget/Widgets.entitlements')
 
 target = mac.new_target(:app_extension, 'Widgets', :osx, '14.0', nil, :swift)
-add_sources(target, [m_state, m_widget, m_bundle])
+add_sources(target, [m_state, m_widget, m_globe, m_bundle])
 generated = mac.files.find { |f| f.path.to_s.end_with?('Flutter-Generated.xcconfig') }
 target.build_configurations.each do |config|
   s = config.build_settings

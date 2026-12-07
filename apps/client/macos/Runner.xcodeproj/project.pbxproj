@@ -21,6 +21,7 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		0C8EE8BDA4309A04DA8FEF54 /* WidgetGlobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEED4E8EB5AF0F8D04CC2641 /* WidgetGlobe.swift */; };
 		1186759FAF536D2F5705A9BD /* WidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1849EBD08BAE82605C92CF07 /* WidgetChannel.swift */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
@@ -113,6 +114,7 @@
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		A3E5354736241BCE5EE7EC46 /* MacWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacWidgets.swift; path = MacWidget/MacWidgets.swift; sourceTree = "<group>"; };
 		A57A70000000000000000002 /* AstatDock.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Runner/AstatDock.icon; sourceTree = SOURCE_ROOT; };
+		AEED4E8EB5AF0F8D04CC2641 /* WidgetGlobe.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetGlobe.swift; path = Widget/WidgetGlobe.swift; sourceTree = "<group>"; };
 		CF6B3866D4A63B92CD99B95D /* AstatHomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AstatHomeWidget.swift; path = Widget/AstatHomeWidget.swift; sourceTree = "<group>"; };
 		D6426257ABF0AAF223AB82D4 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -238,6 +240,7 @@
 				1849EBD08BAE82605C92CF07 /* WidgetChannel.swift */,
 				185D697E9497F5EC1C39A363 /* Info.plist */,
 				0F2CCE89DA2579E62DBD208B /* Widgets.entitlements */,
+				AEED4E8EB5AF0F8D04CC2641 /* WidgetGlobe.swift */,
 			);
 			name = Apple;
 			path = ../apple;
@@ -485,6 +488,7 @@
 				CA84792DB7DF7A48F9C9C769 /* WidgetState.swift in Sources */,
 				B3A17CBF43F0DDB703F575A9 /* AstatHomeWidget.swift in Sources */,
 				4FEB5C3A1AA1AF6F6FB36656 /* MacWidgets.swift in Sources */,
+				0C8EE8BDA4309A04DA8FEF54 /* WidgetGlobe.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -14,6 +14,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var totalIn: Int64 = 0
     private var totalOut: Int64 = 0
     private var trafficTimer: DispatchSourceTimer?
+    /// Для виджетов: таблица «выход Авто → имя сервера» и последний показанный выбор.
+    private var widgetAutoNames: [String: String] = [:]
+    private var widgetAutoTag: String?
     private let trafficQueue = DispatchQueue(label: "astat.tunnel.traffic")
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
@@ -60,10 +63,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 try self.startCore(config)
                 self.logger.notice("Tunnel core started")
                 AstatShared.appendLog("Ядро запущено, интерфейс \(self.interfaceName ?? "не определён")")
-                self.startTrafficWriter()
                 // виджеты на рабочем столе: туннель могли включить из настроек iOS, без приложения
+                self.widgetAutoNames = proto.providerConfiguration?["autoNames"] as? [String: String] ?? [:]
+                self.widgetAutoTag = nil
                 AstatWidgetState(state: "connected", server: proto.providerConfiguration?["name"] as? String ?? "",
                                  since: Date().timeIntervalSince1970, ready: true, token: nil).save()
+                self.startTrafficWriter()
                 completionHandler(nil)
             } catch {
                 self.logger.error("Tunnel core startup failed; see the app journal")
@@ -189,11 +194,21 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 body["rx"] = self.totalIn
                 body["tx"] = self.totalOut
             }
-            if let auto = Self.autoTarget() { body["auto"] = auto }
+            let auto = Self.autoTarget()
+            if let auto { body["auto"] = auto }
             if let data = try? JSONSerialization.data(withJSONObject: body) { try? data.write(to: file, options: .atomic) }
+            self.updateWidgetPick(auto)
         }
         trafficTimer = timer
         timer.resume()
+    }
+
+    /// Виджеты показывают, какую страну выбрало «Авто»: пишем, только когда выбор сменился.
+    private func updateWidgetPick(_ tag: String?) {
+        guard tag != widgetAutoTag, var widget = AstatWidgetState.load(), widget.connected else { return }
+        widgetAutoTag = tag
+        widget.picked = tag.flatMap { widgetAutoNames[$0] }
+        widget.save()
     }
 
     /// Какой выход сейчас выбрал балансировщик «Авто» из подписки (тег вида proxy-1). nil — «Авто» нет.

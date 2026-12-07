@@ -18,5 +18,7 @@ import UIKit
     vpn = VpnChannel.register(with: engineBridge.applicationRegistrar.messenger())
     // состояние VPN для виджетов на рабочем столе (apple/Widget/WidgetState.swift)
     AstatWidgetSync.shared.start()
+    // список серверов для большого виджета (apple/Runner/WidgetChannel.swift)
+    WidgetChannel.register(with: engineBridge.applicationRegistrar.messenger())
   }
 }

@@ -18,6 +18,7 @@
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3BB874184B27DD9545143723 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B04D9A4965B35F31BBC64EB5 /* AppGroup.swift */; };
+		3CE281D9135D5F4625CCB685 /* WidgetGlobe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E92BB60E6CE57E86907F388 /* WidgetGlobe.swift */; };
 		40CB09B856A6811E4F7E0AE1 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B04D9A4965B35F31BBC64EB5 /* AppGroup.swift */; };
 		4C938A84B04A535751B4A6E3 /* VpnActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B228B8EAA765701AABB727 /* VpnActivity.swift */; };
 		57BF29299853952AD080EEA3 /* AstatLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3839646B95239494D905D7F /* AstatLiveActivity.swift */; };
@@ -29,6 +30,7 @@
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		80F37E1CD3DACADCAA0EE741 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA85A3C592103F83068DD7B8 /* Foundation.framework */; };
+		947231C950D41844A474126D /* WidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E800AC6420C3ED410F43A077 /* WidgetChannel.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -98,6 +100,7 @@
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		16B228B8EAA765701AABB727 /* VpnActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VpnActivity.swift; path = Activity/VpnActivity.swift; sourceTree = "<group>"; };
 		2B5D9DFD8E0574CFCD3A6BEB /* LibXray.xcframework */ = {isa = PBXFileReference; includeInIndex = 1; path = LibXray.xcframework; sourceTree = "<group>"; };
+		2E92BB60E6CE57E86907F388 /* WidgetGlobe.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetGlobe.swift; path = Widget/WidgetGlobe.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -124,6 +127,7 @@
 		C3839646B95239494D905D7F /* AstatLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AstatLiveActivity.swift; path = LiveActivity/AstatLiveActivity.swift; sourceTree = "<group>"; };
 		C9F3D80C1B5D39C1B551ECC2 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		CE76E44A346BD7D3DE0BA86A /* AstatHomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AstatHomeWidget.swift; path = Widget/AstatHomeWidget.swift; sourceTree = "<group>"; };
+		E800AC6420C3ED410F43A077 /* WidgetChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetChannel.swift; path = Runner/WidgetChannel.swift; sourceTree = "<group>"; };
 		EA9C22D9D5A363A63B52B0B8 /* geoip.dat */ = {isa = PBXFileReference; includeInIndex = 1; name = geoip.dat; path = geo/geoip.dat; sourceTree = "<group>"; };
 		EF45B876DB2C96B56568BB59 /* VpnChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = VpnChannel.swift; path = Runner/VpnChannel.swift; sourceTree = "<group>"; };
 		F17D71DF42AB985DD1796642 /* TunnelIOS.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = TunnelIOS.entitlements; path = Tunnel/TunnelIOS.entitlements; sourceTree = "<group>"; };
@@ -180,6 +184,8 @@
 				3F9607001ED100FBD8B11A53 /* WidgetIntent.swift */,
 				CE76E44A346BD7D3DE0BA86A /* AstatHomeWidget.swift */,
 				57428B01F6F34300841E4A8B /* LiveActivity.entitlements */,
+				2E92BB60E6CE57E86907F388 /* WidgetGlobe.swift */,
+				E800AC6420C3ED410F43A077 /* WidgetChannel.swift */,
 			);
 			name = Apple;
 			path = ../apple;
@@ -486,6 +492,7 @@
 				1F31463B14DB63BD430BB807 /* WidgetState.swift in Sources */,
 				E8553E737FDB5C667CB255EB /* WidgetIntent.swift in Sources */,
 				2E116426640686B9059FB0CB /* AstatHomeWidget.swift in Sources */,
+				3CE281D9135D5F4625CCB685 /* WidgetGlobe.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -502,6 +509,7 @@
 				C4639DA8A368AA289EC56963 /* AppGroup.swift in Sources */,
 				00025CEFB3B6C3CE611A9D5E /* WidgetState.swift in Sources */,
 				A6F52A1F96892437A92E1170 /* WidgetIntent.swift in Sources */,
+				947231C950D41844A474126D /* WidgetChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

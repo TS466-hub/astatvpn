@@ -21,26 +21,104 @@ struct HomeEntry: TimelineEntry {
     let date: Date
     /// nil — состояние неизвестно: приложение ещё не запускалось или общей папки нет (переподписанное приложение).
     let state: AstatWidgetState?
+    /// Список серверов для большого виджета; nil — приложение его ещё не передало.
+    var servers: AstatWidgetServers? = nil
+
+    /// Поворот глобуса в большом виджете: от времени, чтобы после обновления расписания он не прыгал назад.
+    var rotation: Double { (date.timeIntervalSince1970 / HomeProvider.frameStep).rounded() * 0.13 }
+    /// Фаза пульса вокруг глобуса (подключено), 0…1.
+    var pulse: Double { ((date.timeIntervalSince1970 / HomeProvider.frameStep).rounded() / 4).truncatingRemainder(dividingBy: 1) }
 }
 
 struct HomeProvider: TimelineProvider {
+    /// Шаг кадров глобуса. Непрерывной анимации у виджетов нет: глобус поворачивается кадрами расписания.
+    static let frameStep: TimeInterval = 2
+    /// Сколько кадров отдаём за раз (10 минут); потом система снова запросит расписание.
+    static let frameCount = 300
+
     func placeholder(in context: Context) -> HomeEntry {
         HomeEntry(date: Date(), state: .empty)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (HomeEntry) -> Void) {
+        guard context.isPreview else {
+            completion(HomeEntry(date: Date(), state: AstatWidgetState.load(), servers: AstatWidgetServers.load()))
+            return
+        }
         // в галерее виджетов показываем пример подключённого состояния
-        let sample = AstatWidgetState(state: "connected", server: "Нидерланды", since: Date().addingTimeInterval(-754).timeIntervalSince1970, ready: true, token: nil)
-        completion(HomeEntry(date: Date(), state: context.isPreview ? sample : AstatWidgetState.load()))
+        completion(HomeEntry(date: Date(), state: .sample, servers: .sample))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HomeEntry>) -> Void) {
         let state = AstatWidgetState.load()
+        let servers = AstatWidgetServers.load()
+        let now = Date()
         // Обновляет виджеты тот, кто меняет состояние (приложение, туннель, кнопка). Промежуточное
         // состояние на всякий случай перепроверяем позже, чтобы «подключение…» не висело вечно.
         let busy = state?.state == "connecting" || state?.state == "stopping"
-        let policy: TimelineReloadPolicy = busy ? .after(Date().addingTimeInterval(20)) : .never
-        completion(Timeline(entries: [HomeEntry(date: Date(), state: state)], policy: policy))
+        guard context.family == .systemLarge else {
+            let policy: TimelineReloadPolicy = busy ? .after(now.addingTimeInterval(20)) : .never
+            completion(Timeline(entries: [HomeEntry(date: now, state: state, servers: servers)], policy: policy))
+            return
+        }
+        // большой виджет: кадры вращающегося глобуса
+        let start = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / Self.frameStep).rounded(.down) * Self.frameStep)
+        let count = busy ? 10 : Self.frameCount
+        let entries = (0..<count).map {
+            HomeEntry(date: start.addingTimeInterval(Double($0) * Self.frameStep), state: state, servers: servers)
+        }
+        completion(Timeline(entries: entries, policy: .atEnd))
+    }
+}
+
+extension AstatWidgetState {
+    static let sample = AstatWidgetState(state: "connected", server: "🇪🇺 Авто", picked: "🇳🇱 Netherlands",
+                                         since: Date().addingTimeInterval(-754).timeIntervalSince1970, ready: true, token: nil)
+}
+
+extension AstatWidgetServers {
+    static let sample = AstatWidgetServers(items: [
+        Item(id: "a", name: "🇪🇺 Авто", ping: nil),
+        Item(id: "nl", name: "🇳🇱 Netherlands", ping: 48),
+        Item(id: "nlh", name: "🇳🇱 Netherlands · Hysteria2", ping: 52),
+        Item(id: "de", name: "🇩🇪 Germany", ping: 61),
+        Item(id: "deh", name: "🇩🇪 Germany · Hysteria2", ping: 64),
+        Item(id: "fi", name: "🇫🇮 Finland", ping: 83),
+        Item(id: "nlb", name: "🇳🇱 Обход БС", ping: 140),
+        Item(id: "fib", name: "🇫🇮 Обход БС", ping: -1),
+    ], selected: "a", token: nil)
+}
+
+/// Короткое имя сервера для тесных мест: флаг и код страны, протокол — сокращением.
+/// «🇳🇱 Netherlands · Hysteria2» → флаг 🇳🇱 и «NL·HY2», «🇪🇺 Авто» → 🇪🇺 и «АВТО».
+struct ShortServer {
+    let flag: String
+    let label: String
+
+    init(_ name: String) {
+        let scalars = Array(name.unicodeScalars)
+        var flag = "", code = ""
+        // флаг — две «региональные буквы» подряд; из них же получается код страны
+        let regional: (Unicode.Scalar) -> Bool = { (0x1F1E6...0x1F1FF).contains($0.value) }
+        if let i = scalars.indices.first(where: { regional(scalars[$0]) }), i + 1 < scalars.count, regional(scalars[i + 1]) {
+            flag = String(String.UnicodeScalarView(scalars[i...i + 1]))
+            code = scalars[i...i + 1].compactMap { Unicode.Scalar($0.value - 0x1F1E6 + 65) }.map(String.init).joined()
+        }
+        let lower = name.lowercased()
+        var label: String
+        if lower.contains("авто") || lower.contains("auto") {
+            label = "АВТО"
+        } else if !code.isEmpty {
+            label = code
+            if lower.contains("hysteria") { label += "·HY2" }
+            if lower.contains("обход") { label += "·БС" }
+        } else {
+            // без флага: первое слово, укороченное
+            let word = name.split(separator: " ").first.map(String.init) ?? name
+            label = String(word.prefix(8)).uppercased()
+        }
+        self.flag = flag
+        self.label = label
     }
 }
 
@@ -60,23 +138,6 @@ private func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
 private func sans(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
     .system(size: size, weight: weight)
 }
-
-/// Глобус из символов, как на главном экране приложения, повёрнутый к Европе.
-private let globeArt = [
-    "         ======+++==         ",
-    "      -++**###*****++=-      ",
-    "    -+*##%%%%%%%%%.#  =--    ",
-    "   -*##%%@@@@@@@@@@@%   --   ",
-    "  =*#%%@@@@@@@@@@@@@@@  .--  ",
-    "  -**#%%@@@@@@@@@@@@@@@%  =  ",
-    "  =*# %@@ @@@@@@@@@@@%%#  -  ",
-    "  =** %%    @@@@@@@@@@%% ==  ",
-    "  ==:   .   @@@@@@@@@   .=-  ",
-    "   --       @ @@@@@@    ==   ",
-    "    ---   . %%%%%%%#  ---    ",
-    "      ----=     ###----      ",
-    "         -----------         ",
-].joined(separator: "\n")
 
 /// Передаёт размер виджета в вид явно: так вид можно нарисовать и вне WidgetKit (снимки для проверки).
 private struct FamilyReader<Content: View>: View {
@@ -105,7 +166,7 @@ struct HomeWidgetView: View {
 
     private var serverText: String {
         guard let state else { return "AstatVPN" }
-        return state.server.isEmpty ? "Сервер не выбран" : state.server
+        return state.server.isEmpty ? "Сервер не выбран" : state.displayServer
     }
 
     var body: some View {
@@ -126,25 +187,53 @@ struct HomeWidgetView: View {
                     .foregroundColor(connected ? Palette.ok : Palette.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .padding(.top, 10)
-                if connected, let since = state?.since {
-                    WidgetTimer(since: since, size: 18).padding(.top, 4)
+                    .padding(.top, 8)
+                if let state, !state.server.isEmpty {
+                    // к чему подключено: флаг и код страны, у «Авто» — и выбранная страна
+                    shortLine(state)
+                        .foregroundColor(connected ? Palette.text : Palette.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.top, 5)
                 }
-                Spacer(minLength: 6)
+                if connected, let since = state?.since {
+                    WidgetTimer(since: since, size: 16).padding(.top, 3)
+                }
+                Spacer(minLength: 4)
                 ToggleButton(state: state, compact: true)
             }
         case .systemLarge:
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Text(globeArt)
-                    .font(mono(11, .bold))
-                    .minimumScaleFactor(0.4)
-                    .multilineTextAlignment(.center)
-                    .foregroundColor(connected ? Palette.ok : Palette.dim)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack(alignment: .center, spacing: 10) {
+                    Text(WidgetGlobe.frame(rotation: entry.rotation, cols: 29, rows: 15, pulse: connected ? entry.pulse : nil))
+                        .font(mono(8, .bold))
+                        .lineLimit(15)
+                        .minimumScaleFactor(0.5)
+                        .foregroundColor(connected ? Palette.ok : Palette.dim)
+                        .frame(width: 140, height: 146)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("СЕРВЕР").font(mono(9, .bold)).foregroundColor(Palette.dim)
+                        Text(state.map { $0.server.isEmpty ? "Не выбран" : $0.server } ?? "AstatVPN")
+                            .font(sans(15, .semibold))
+                            .foregroundColor(connected ? Palette.text : Palette.muted)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                        if connected, let picked = state?.picked, !picked.isEmpty {
+                            Text("→ \(picked)").font(sans(13)).foregroundColor(Palette.muted).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        if connected, let since = state?.since {
+                            WidgetTimer(since: since, size: 17).padding(.top, 2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 4)
                 Rectangle().fill(Palette.border).frame(height: 1)
-                serverRow.padding(.top, 10)
-                ToggleButton(state: state, compact: false).padding(.top, 12)
+                ServerList(servers: entry.servers, current: entry.servers?.selected)
+                    .padding(.top, 8)
+                Spacer(minLength: 6)
+                ToggleButton(state: state, compact: false)
             }
         default:
             VStack(alignment: .leading, spacing: 0) {
@@ -156,6 +245,15 @@ struct HomeWidgetView: View {
                 ToggleButton(state: state, compact: false)
             }
         }
+    }
+
+    /// «🇪🇺 АВТО → 🇳🇱 NL»: флаги обычным шрифтом (в моноширинном распадаются на буквы), остальное моноширинным.
+    private func shortLine(_ state: AstatWidgetState) -> Text {
+        var line = shortText(ShortServer(state.server), size: 13)
+        if connected, let picked = state.picked, !picked.isEmpty {
+            line = line + Text(" → ").font(mono(13, .bold)) + shortText(ShortServer(picked), size: 13)
+        }
+        return line
     }
 
     private var header: some View {
@@ -181,6 +279,74 @@ struct HomeWidgetView: View {
                 WidgetTimer(since: since, size: 17).frame(width: 96, alignment: .trailing)
             }
         }
+    }
+}
+
+private func shortText(_ short: ShortServer, size: CGFloat) -> Text {
+    let label = Text(short.label).font(mono(size, .bold))
+    return short.flag.isEmpty ? label : Text(short.flag + " ").font(sans(size)) + label
+}
+
+/// Серверы подписки в две колонки: нажатие открывает приложение и подключает к серверу.
+private struct ServerList: View {
+    let servers: AstatWidgetServers?
+    let current: String?
+    static let limit = 10
+
+    var body: some View {
+        if let servers, !servers.items.isEmpty {
+            let items = Array(servers.items.prefix(Self.limit))
+            let half = (items.count + 1) / 2
+            HStack(alignment: .top, spacing: 12) {
+                column(Array(items[..<half]), token: servers.token)
+                column(Array(items[half...]), token: servers.token)
+            }
+        } else {
+            Text("Откройте приложение, чтобы здесь появились серверы")
+                .font(mono(10))
+                .foregroundColor(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func column(_ items: [AstatWidgetServers.Item], token: String?) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(items, id: \.id) { item in row(item, token: token) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder private func row(_ item: AstatWidgetServers.Item, token: String?) -> some View {
+        let selected = item.id == current
+        let face = HStack(spacing: 4) {
+            Text(selected ? "●" : "○").font(mono(9, .bold)).foregroundColor(selected ? Palette.ok : Palette.dim)
+            shortText(ShortServer(item.name), size: 11)
+                .foregroundColor(selected ? Palette.text : Palette.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 2)
+            Text(pingText(item.ping)).font(mono(9)).foregroundColor(Palette.dim).lineLimit(1)
+        }
+        .contentShape(Rectangle())
+        #if SNAPSHOT
+        face
+        #else
+        Link(destination: Self.url(item.id, token: token)) { face }
+        #endif
+    }
+
+    private func pingText(_ ping: Int?) -> String {
+        guard let ping else { return "" }
+        return ping < 0 ? "нет" : "\(ping)"
+    }
+
+    static func url(_ id: String, token: String?) -> URL {
+        var parts = URLComponents()
+        parts.scheme = "astatvpn"
+        parts.host = "widget"
+        parts.queryItems = [URLQueryItem(name: "do", value: "server"), URLQueryItem(name: "id", value: id),
+                            URLQueryItem(name: "t", value: token ?? "")]
+        return parts.url ?? URL(string: "astatvpn://widget")!
     }
 }
 

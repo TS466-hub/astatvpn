@@ -13,8 +13,10 @@ import WidgetKit
 struct AstatWidgetState: Codable, Equatable {
     /// connected, connecting, stopping или disconnected.
     var state: String
-    /// Имя сервера; у «Авто» — с выбранной страной.
+    /// Имя выбранного сервера.
     var server: String
+    /// У «Авто» — сервер, который выбрал балансировщик (пишет туннель на iOS, приложение на macOS).
+    var picked: String? = nil
     /// Начало подключения, секунды с 1970 года.
     var since: Double?
     /// Можно ли подключиться прямо из виджета (настройка VPN сохранена, сервер выбран).
@@ -38,12 +40,51 @@ struct AstatWidgetState: Codable, Equatable {
         #endif
     }
 
+    /// Сервер для показа: у «Авто» — вместе с выбранным.
+    var displayServer: String {
+        guard connected, let picked, !picked.isEmpty else { return server }
+        return server.isEmpty ? picked : "\(server) → \(picked)"
+    }
+
     static func load() -> AstatWidgetState? {
         guard let url = fileURL, let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(AstatWidgetState.self, from: data)
     }
 
     /// Записывает состояние и просит систему перерисовать виджеты, если оно изменилось.
+    func save() {
+        guard let url = Self.fileURL, Self.load() != self, let data = try? JSONEncoder().encode(self) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard (try? data.write(to: url, options: .atomic)) != nil else { return }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+/// Список серверов для большого виджета. Пишет приложение (lib/core/widget_bridge.dart), когда открыто:
+/// подписку знает только оно. Отдельный файл, чтобы туннель, записывая состояние, не стирал список.
+struct AstatWidgetServers: Codable, Equatable {
+    struct Item: Codable, Equatable {
+        var id: String
+        var name: String
+        /// Задержка в мс; -1 — не отвечает; nil — не проверялся.
+        var ping: Int?
+    }
+
+    var items: [Item]
+    /// Выбранный в приложении сервер.
+    var selected: String?
+    /// Метка для ссылок astatvpn://widget (см. AstatWidgetState.token).
+    var token: String?
+
+    static var fileURL: URL? {
+        AstatWidgetState.fileURL?.deletingLastPathComponent().appendingPathComponent("widget-servers.json")
+    }
+
+    static func load() -> AstatWidgetServers? {
+        guard let url = fileURL, let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(AstatWidgetServers.self, from: data)
+    }
+
     func save() {
         guard let url = Self.fileURL, Self.load() != self, let data = try? JSONEncoder().encode(self) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -66,9 +107,13 @@ extension AstatWidgetState {
         case .disconnecting: state = "stopping"
         default: state = "disconnected"
         }
+        let server = saved?["name"] as? String ?? ""
+        // выбор «Авто» знает только туннель: сохраняем то, что он записал, пока подключение то же
+        let previous = AstatWidgetState.load()
         self.init(
             state: state,
-            server: saved?["name"] as? String ?? "",
+            server: server,
+            picked: state == "connected" && previous?.server == server ? previous?.picked : nil,
             since: state == "connected" ? (connection?.connectedDate ?? Date()).timeIntervalSince1970 : nil,
             ready: !config.isEmpty,
             token: nil

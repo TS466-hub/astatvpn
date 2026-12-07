@@ -1,9 +1,13 @@
 #if os(macOS)
 import FlutterMacOS
+#else
+import Flutter
+#endif
 import Foundation
 
-/// macOS: экран передаёт виджетам состояние VPN (его знает только приложение: туннель держит служба,
-/// а с ней говорит экран). Канал astat/widget.
+/// Канал astat/widget: экран передаёт виджетам на рабочем столе то, что знает только он.
+/// macOS: состояние VPN (туннель держит служба, а с ней говорит экран) и список серверов.
+/// iOS: только список серверов; состояние VPN пишут сами приложение и туннель (WidgetState.swift).
 enum WidgetChannel {
     private static let tokenKey = "widget.token"
 
@@ -19,19 +23,30 @@ enum WidgetChannel {
 
     static func register(with messenger: FlutterBinaryMessenger) {
         FlutterMethodChannel(name: "astat/widget", binaryMessenger: messenger).setMethodCallHandler { call, result in
+            let args = call.arguments as? [String: Any] ?? [:]
             switch call.method {
             case "token":
                 result(token)
             case "update":
-                let args = call.arguments as? [String: Any] ?? [:]
+                #if os(macOS)
                 let since = (args["since"] as? NSNumber)?.doubleValue ?? 0
+                let picked = args["picked"] as? String
                 AstatWidgetState(
                     state: args["state"] as? String ?? "disconnected",
                     server: args["server"] as? String ?? "",
+                    picked: picked?.isEmpty == false ? picked : nil,
                     since: since > 0 ? since / 1000 : nil,
                     ready: args["ready"] as? Bool ?? false,
                     token: token
                 ).save()
+                #endif
+                result(nil)
+            case "servers":
+                let items = (args["items"] as? [[String: Any]] ?? []).compactMap { item -> AstatWidgetServers.Item? in
+                    guard let id = item["id"] as? String, let name = item["name"] as? String else { return nil }
+                    return AstatWidgetServers.Item(id: id, name: name, ping: (item["ping"] as? NSNumber)?.intValue)
+                }
+                AstatWidgetServers(items: items, selected: args["selected"] as? String, token: token).save()
                 result(nil)
             default:
                 result(FlutterMethodNotImplemented)
@@ -39,4 +54,3 @@ enum WidgetChannel {
         }
     }
 }
-#endif

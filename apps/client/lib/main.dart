@@ -32,7 +32,7 @@ Future<void> main() async {
   app.init();
   // значок состояния в трее (macOS и Windows); закрытие окна прячет приложение туда
   DesktopTray(app).start();
-  // виджеты на рабочем столе macOS (на Android и iOS их обновляет нативная часть)
+  // виджеты на рабочем столе macOS и iOS (на Android их обновляет служба VPN)
   final widgets = WidgetBridge(app)..start();
   runApp(AstatApp(app: app, links: links, widgets: widgets, television: television));
 }
@@ -131,7 +131,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _links = widget.links?.listen((uri) async {
-      // кнопка виджета на рабочем столе macOS
+      // ссылки из виджетов на рабочем столе (macOS и iOS)
       if (await widget.widgets?.handleLink(uri, showWindow: _showWindow) ?? false) return;
       final link = subscriptionFromAppLink(uri);
       if (link != null && mounted) setState(() => _pendingLink = link);
@@ -139,7 +139,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   void _showWindow() {
-    if (!WidgetBridge.supported) return;
+    if (!Platform.isMacOS) return;
     try {
       final window = WindowManager.instance.getCurrent();
       window?.show();
