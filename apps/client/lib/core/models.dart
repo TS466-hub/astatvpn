@@ -152,6 +152,7 @@ class AppSettings {
     this.theme = ThemeChoice.dark,
     this.autoUpdate = true,
     this.verboseLog = false,
+    this.liveActivity = true,
     Map<String, RoutingProfile>? routingProfiles,
     this.routingProfileId,
   })  : routingProfiles = routingProfiles ?? {},
@@ -167,6 +168,9 @@ class AppSettings {
 
   /// Подробный журнал ядра: ход каждого соединения с адресами сайтов. Только для разбора сбоя.
   bool verboseLog;
+
+  /// iOS: баннер на экране блокировки и в Dynamic Island, пока VPN подключён.
+  bool liveActivity;
   final Map<String, RoutingProfile> routingProfiles;
   String? routingProfileId;
 
@@ -180,6 +184,7 @@ class AppSettings {
         'theme': theme.name,
         'autoUpdate': autoUpdate,
         'verboseLog': verboseLog,
+        'liveActivity': liveActivity,
         if (routingProfiles.isNotEmpty) 'routingProfiles': routingProfiles.map((id, profile) => MapEntry(id, profile.toJson())),
         if (routingProfileId != null) 'routingProfileId': routingProfileId,
       };
@@ -192,6 +197,7 @@ class AppSettings {
         theme: ThemeChoice.values.firstWhere((m) => m.name == j['theme'], orElse: () => ThemeChoice.dark),
         autoUpdate: j['autoUpdate'] != false,
         verboseLog: j['verboseLog'] == true,
+        liveActivity: j['liveActivity'] != false,
         routingProfiles: _readRoutingProfiles(j['routingProfiles']),
         routingProfileId: j['routingProfileId'] is String ? j['routingProfileId'] as String : null,
       );

@@ -130,6 +130,11 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
         return name.isEmpty ? picked : "\(name) → \(picked)"
     }
 
+    private static let liveActivityKey = "astat.liveActivity"
+    private static var liveActivityEnabled: Bool {
+        UserDefaults.standard.object(forKey: liveActivityKey) as? Bool ?? true
+    }
+
     private var activitySyncing = false
     private var activityDirty = false
 
@@ -140,7 +145,8 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
         // по одной синхронизации за раз: иначе два вызова подряд могли бы начать две Live Activity
         guard !activitySyncing else { activityDirty = true; return }
         activitySyncing = true
-        let connected = state == "connected"
+        // в настройках приложения баннер можно выключить: тогда Live Activity нет совсем
+        let connected = state == "connected" && Self.liveActivityEnabled
         let since = manager?.connection.connectedDate ?? Date()
         let content = AstatVpnAttributes.ContentState(server: displayServer, since: since)
         Task { @MainActor in
@@ -532,6 +538,11 @@ final class VpnChannel: NSObject, FlutterStreamHandler {
             }
         case "logs":
             readLogs(result)
+        case "setLiveActivity":
+            let enabled = (call.arguments as? [String: Any])?["enabled"] as? Bool ?? true
+            UserDefaults.standard.set(enabled, forKey: Self.liveActivityKey)
+            syncActivity()
+            result(nil)
         default:
             result(FlutterMethodNotImplemented)
         }

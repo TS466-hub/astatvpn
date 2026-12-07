@@ -129,4 +129,11 @@ class Vpn {
       return '';
     }
   }
+
+  /// iOS: показывать ли Live Activity (экран блокировки и Dynamic Island). Выключение убирает её сразу.
+  Future<void> setLiveActivity(bool enabled) async {
+    try {
+      await _channel.invokeMethod<void>('setLiveActivity', {'enabled': enabled});
+    } catch (_) {}
+  }
 }

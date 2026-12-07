@@ -244,6 +244,9 @@ class DesktopVpn implements Vpn {
   Future<bool> openVpnSettings() async => false;
 
   @override
+  Future<void> setLiveActivity(bool enabled) async {}
+
+  @override
   Future<Map<String, String>> deviceInfo() async {
     try {
       return {'model': Platform.localHostname, 'osVersion': Platform.operatingSystemVersion};

@@ -98,6 +98,16 @@ class SettingsScreen extends StatelessWidget {
           trailing: Check(s.autoConnect),
           onTap: () => app.updateSettings((x) => x.autoConnect = !x.autoConnect),
         ),
+        if (Platform.isIOS)
+          SettingRow(
+            title: 'Баннер на экране блокировки',
+            subtitle: 'Сервер, время подключения и «Отключить» на экране блокировки и в Dynamic Island. Выключите, чтобы в острове ничего не было.',
+            trailing: Check(s.liveActivity),
+            onTap: () {
+              app.updateSettings((x) => x.liveActivity = !x.liveActivity);
+              app.vpn.setLiveActivity(app.settings.liveActivity);
+            },
+          ),
         SettingRow(
           title: 'Обновлять подписки самостоятельно',
           trailing: Check(s.autoUpdate),

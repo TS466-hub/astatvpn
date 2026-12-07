@@ -144,6 +144,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _startup(Future<void> updateCheck) async {
     _device = await vpn.deviceInfo();
+    // iOS хранит выбор у себя, но после переустановки или сбоя сверяем его с настройками приложения
+    if (Platform.isIOS) await vpn.setLiveActivity(settings.liveActivity);
     // На macOS службу ставит само приложение: если её нет или она старой версии, сразу показываем кнопку установки.
     final v = vpn;
     if (v is DesktopVpn && Platform.isMacOS) {
