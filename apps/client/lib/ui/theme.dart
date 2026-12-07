@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Стиль ASTAT: чёрный, белый, моноширинный шрифт, острые углы и линии в 1 px вместо теней.
 class AstatColors extends ThemeExtension<AstatColors> {
-  const AstatColors({required this.bg, required this.surface, required this.surface2, required this.border, required this.text, required this.muted});
+  const AstatColors({required this.bg, required this.surface, required this.surface2, required this.border, required this.text, required this.muted, required this.ok});
 
   final Color bg;
   final Color surface;
@@ -11,13 +12,18 @@ class AstatColors extends ThemeExtension<AstatColors> {
   final Color text;
   final Color muted;
 
+  /// Единственный цветной акцент: «подключено».
+  final Color ok;
+
   static const dark = AstatColors(
     bg: Color(0xFF000000),
     surface: Color(0xFF0A0A0A),
     surface2: Color(0xFF141414),
     border: Color(0xFF2C2C2C),
     text: Color(0xFFF0F0F0),
-    muted: Color(0xFF969696),
+    // светлее прежнего #969696: серые подписи на чёрном читались тяжело
+    muted: Color(0xFFB4B4B4),
+    ok: Color(0xFF4ADE80),
   );
 
   static const light = AstatColors(
@@ -26,7 +32,8 @@ class AstatColors extends ThemeExtension<AstatColors> {
     surface2: Color(0xFFF4F4F4),
     border: Color(0xFFD6D6D6),
     text: Color(0xFF0A0A0A),
-    muted: Color(0xFF646464),
+    muted: Color(0xFF4F4F4F),
+    ok: Color(0xFF15803D),
   );
 
   @override
@@ -43,10 +50,23 @@ extension AstatTheme on BuildContext {
 const monoFont = 'JetBrainsMono';
 const radius = 5.0;
 
+/// Обычный системный шрифт для мелких подписей и пояснений: моноширинный в размере 10–12 читается хуже.
+TextStyle sans(Color color, double size, {FontWeight weight = FontWeight.w400, double? height}) {
+  final base = Typography.material2021(platform: defaultTargetPlatform).black.bodyMedium!;
+  return TextStyle(
+    fontFamily: base.fontFamily,
+    fontFamilyFallback: base.fontFamilyFallback,
+    color: color,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+  );
+}
+
 TextStyle mono(Color color, double size, {FontWeight weight = FontWeight.w400, double? height, double spacing = 0}) =>
     TextStyle(fontFamily: monoFont, color: color, fontSize: size, fontWeight: weight, height: height, letterSpacing: spacing);
 
-ThemeData buildTheme(Brightness brightness) {
+ThemeData buildTheme(Brightness brightness, {bool television = false}) {
   final c = brightness == Brightness.dark ? AstatColors.dark : AstatColors.light;
   final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: monoFont);
   return base.copyWith(
@@ -54,6 +74,7 @@ ThemeData buildTheme(Brightness brightness) {
     canvasColor: c.bg,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
+    focusColor: television ? c.text.withValues(alpha: 0.28) : base.focusColor,
     hoverColor: c.text.withValues(alpha: 0.05),
     colorScheme: ColorScheme.fromSeed(seedColor: c.text, brightness: brightness).copyWith(
       primary: c.text,
@@ -87,7 +108,7 @@ ThemeData buildTheme(Brightness brightness) {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: c.border)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: c.border)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: c.text)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide(color: c.text, width: television ? 2 : 1)),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: c.text,

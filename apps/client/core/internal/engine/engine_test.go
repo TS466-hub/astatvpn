@@ -15,6 +15,12 @@ type fakeSession struct {
 	closed atomic.Int32
 	rx, tx atomic.Uint64
 	noStat atomic.Bool
+	auto   atomic.Value
+}
+
+func (s *fakeSession) AutoTarget() string {
+	v, _ := s.auto.Load().(string)
+	return v
 }
 
 func (s *fakeSession) Close() error { s.closed.Add(1); return nil }
@@ -263,6 +269,24 @@ func TestCountersBaseline(t *testing.T) {
 	s.rx.Store(30)
 	wait(30)
 	_ = e.Stop()
+}
+
+func TestAutoTarget(t *testing.T) {
+	b := &fakeBackend{}
+	e := newEngine(b)
+	_ = e.Start("cfg", "Авто")
+	b.sessions[0].auto.Store("proxy-2")
+	deadline := time.Now().Add(2 * time.Second)
+	for e.Status().Auto != "proxy-2" {
+		if time.Now().After(deadline) {
+			t.Fatalf("auto = %q", e.Status().Auto)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	_ = e.Stop()
+	if e.Status().Auto != "" {
+		t.Fatalf("после остановки auto = %q", e.Status().Auto)
+	}
 }
 
 func TestOneOperationAtATime(t *testing.T) {

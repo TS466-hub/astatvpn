@@ -33,7 +33,7 @@ class DesktopVpn implements Vpn {
 
   /// Версия службы, с которой собрано приложение (HelperVersion в core/internal/xraycore). Если в системе
   /// стоит другая, приложение предлагает поставить службу заново.
-  static const helperVersion = '0.1.1';
+  static const helperVersion = '0.1.2';
 
   /// Предел одной строки запроса. Такой же на стороне службы.
   static const maxRequestBytes = 4 * 1024 * 1024;
@@ -297,7 +297,7 @@ class DesktopVpn implements Vpn {
     }
     // окно UAC держит вызов, пока человек не ответит: ждём в отдельном изоляте, а не в интерфейсе
     final code = await _runElevatedInBackground(exe.path, 'install');
-    if (code <= 32) {
+    if (code != null) {
       throw VpnException(code == _errorCancelled
           ? 'Для установки службы нужно разрешение администратора.'
           : 'Не удалось запустить установку службы (код $code).');
@@ -349,7 +349,17 @@ class DesktopVpn implements Vpn {
   }
 }
 
-Future<int> _runElevatedInBackground(String file, String arguments) => Isolate.run(() => _runElevated(file, arguments));
+Future<int?> _runElevatedInBackground(String file, String arguments, {bool visible = false}) =>
+    Isolate.run(() => _runElevated(file, arguments, visible: visible));
+
+Future<void> launchWindowsUpdate(String installer) async {
+  final code = await _runElevatedInBackground(installer, '/SP- /SILENT /NORESTART', visible: true);
+  if (code != null) {
+    throw VpnException(code == _errorCancelled
+        ? 'Подтвердите установку обновления в окне Windows.'
+        : 'Не удалось запустить установщик (код $code).');
+  }
+}
 
 /// Канал до службы: строки туда и обратно. Отделён от [DesktopVpn], чтобы логику можно было проверить без Windows.
 abstract class HelperTransport {
@@ -573,6 +583,7 @@ const _winLocalSystemSid = 22;
 const _winBuiltinAdministratorsSid = 26;
 
 const _swHide = 0;
+const _swShowNormal = 1;
 
 /// Больше этого служба одной строкой не присылает (журнал — до 500 строк по 2000 символов).
 const _maxLineBytes = 16 * 1024 * 1024;
@@ -756,9 +767,8 @@ Future<void> _pipeIsolate(SendPort toMain) async {
   }
 }
 
-/// Запускает программу с запросом прав администратора. Возвращает код ShellExecute: больше 32 — запущено,
-/// иначе код ошибки Windows (1223 — человек отказал).
-int _runElevated(String file, String arguments) {
+/// Запускает программу с запросом прав администратора. При ошибке возвращает её код.
+int? _runElevated(String file, String arguments, {required bool visible}) {
   final shell32 = DynamicLibrary.open('shell32.dll');
   final shellExecute = shell32.lookupFunction<
       IntPtr Function(IntPtr, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Pointer<Utf16>, Int32),
@@ -767,8 +777,8 @@ int _runElevated(String file, String arguments) {
   final path = file.toNativeUtf16();
   final args = arguments.toNativeUtf16();
   try {
-    final result = shellExecute(0, verb, path, args, nullptr, _swHide);
-    if (result > 32) return result;
+    final result = shellExecute(0, verb, path, args, nullptr, visible ? _swShowNormal : _swHide);
+    if (result > 32) return null;
     final code = _getLastError();
     return code == _errorCancelled || result == _errorAccessDenied ? _errorCancelled : result;
   } finally {

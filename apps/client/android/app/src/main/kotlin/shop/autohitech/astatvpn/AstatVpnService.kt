@@ -48,7 +48,7 @@ class AstatVpnService : VpnService() {
         override fun run() {
             if (!active) return
             val uid = Process.myUid()
-            VpnBus.traffic((TrafficStats.getUidRxBytes(uid) - baseRx).coerceAtLeast(0), (TrafficStats.getUidTxBytes(uid) - baseTx).coerceAtLeast(0))
+            VpnBus.traffic((TrafficStats.getUidRxBytes(uid) - baseRx).coerceAtLeast(0), (TrafficStats.getUidTxBytes(uid) - baseTx).coerceAtLeast(0), Core.autoTarget())
             // ядро могло остановиться само: не показываем «подключено», когда туннеля уже нет
             if (++ticks % 5 == 0) worker.execute { if (active && !Core.running()) shutdown("Подключение оборвалось. Попробуйте подключиться ещё раз.") }
             main.postDelayed(this, 1000)

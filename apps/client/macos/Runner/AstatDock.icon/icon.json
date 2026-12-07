@@ -1,0 +1,12 @@
+{
+  "fill": { "solid": "extended-srgb:0.09,0.09,0.09,1.0" },
+  "groups": [
+    {
+      "layers": [
+        { "name": "Astat", "image-name": "Mark.svg", "glass": false }
+      ],
+      "specular": false
+    }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}

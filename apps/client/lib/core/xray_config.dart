@@ -107,7 +107,16 @@ Map<String, dynamic> buildXrayConfig(ServerEntry server, AppSettings settings, T
   if (profile != null) _applyRoutingProfile(config, profile);
   config['inbounds'] = [_tunInbound(platform)];
   config['log'] = {'loglevel': settings.verboseLog ? 'info' : 'warning'};
+  if (platform == TunPlatform.ios) _limitObservatory(config);
   return config;
+}
+
+/// iOS даёт расширению VPN около 50 МБ памяти и молча завершает его при превышении (ошибка 12).
+/// «Авто» замеряет все серверы сразу, включая Hysteria2 (QUIC с крупными буферами), и на старте
+/// это заметный всплеск памяти. На iOS серверы замеряются по одному.
+void _limitObservatory(Map<String, dynamic> config) {
+  final observatory = config['observatory'];
+  if (observatory is Map) observatory['enableConcurrency'] = false;
 }
 
 /// То же, но для замера задержки: без входов, только исходящие каналы.

@@ -27,9 +27,12 @@ enum GlobeMode { idle, working, active }
 /// Глобус из символов, тот же, что на сайте. Показывает состояние подключения:
 /// тусклый — выключено, бегущая волна — подключение, яркий с пульсом — работает.
 class AsciiGlobe extends StatefulWidget {
-  const AsciiGlobe({super.key, required this.mode, this.cols = 50});
+  const AsciiGlobe({super.key, required this.mode, this.cols = 50, this.color});
   final GlobeMode mode;
   final int cols;
+
+  /// Цвет символов; по умолчанию цвет текста темы.
+  final Color? color;
 
   @override
   State<AsciiGlobe> createState() => _AsciiGlobeState();
@@ -73,7 +76,7 @@ class _AsciiGlobeState extends State<AsciiGlobe> with SingleTickerProviderStateM
     if (still && _ticker.isActive) _ticker.stop();
     return RepaintBoundary(
       child: CustomPaint(
-        painter: _GlobePainter(this, context.c.text, repaint: _time),
+        painter: _GlobePainter(this, widget.color ?? context.c.text, repaint: _time),
         size: Size.infinite,
       ),
     );

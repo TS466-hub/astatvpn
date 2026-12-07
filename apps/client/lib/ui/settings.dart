@@ -6,10 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
 import '../core/astat_api.dart';
+import '../core/client_updates.dart';
 import '../core/models.dart';
 import '../core/vpn.dart';
 import 'login.dart';
 import 'routing.dart';
+import 'update_download.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -22,6 +24,19 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.app});
   final AppState app;
 
+  Future<void> _openCabinet(BuildContext context) async {
+    final token = app.token;
+    if (token == null) return;
+    try {
+      final url = await app.api.browserLogin(token);
+      if (context.mounted && app.token == token) await openUrl(context, url.toString());
+    } on ApiException catch (error) {
+      if (context.mounted) toast(context, error.message);
+    } catch (_) {
+      if (context.mounted) toast(context, 'Не удалось открыть личный кабинет');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = app.settings;
@@ -33,7 +48,7 @@ class SettingsScreen extends StatelessWidget {
           SettingRow(title: 'Войти', subtitle: 'Подписка появится в приложении сама', trailing: const _Arrow(), onTap: () => openLogin(context, app))
         else ...[
           SettingRow(title: account?.name ?? 'Аккаунт', subtitle: account == null ? 'загрузка…' : _accountLine(account)),
-          SettingRow(title: 'Личный кабинет', subtitle: 'Тарифы, оплата, устройства', trailing: const _Arrow(), onTap: () => openUrl(context, astatSite)),
+          SettingRow(title: 'Личный кабинет', subtitle: 'Тарифы, оплата, устройства', trailing: const _Arrow(), onTap: () => _openCabinet(context)),
           SettingRow(
             title: 'Выйти',
             onTap: () async {
@@ -99,6 +114,7 @@ class SettingsScreen extends StatelessWidget {
         SettingRow(title: 'Журнал', subtitle: 'Сообщения ядра, помогает разобраться со сбоем', trailing: const _Arrow(), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LogsScreen(app: app)))),
         SettingRow(title: 'Поддержка', trailing: const _Arrow(), onTap: () => openUrl(context, app.profile?.supportUrl ?? 'https://t.me/astat_robot')),
         _VersionRow(vpn: app.vpn),
+        if (clientReleasePlatform != null) _UpdateRow(app: app),
       ]),
     ]);
   }
@@ -107,6 +123,7 @@ class SettingsScreen extends StatelessWidget {
     if (a.subUrl == null) return 'подписки нет';
     final plan = a.planName ?? 'подписка';
     if (a.state != 'active' && a.daysLeft <= 0) return '$plan · срок истёк';
+    if (a.daysLeft > lifetimeDays) return '$plan · бессрочно';
     return '$plan · осталось ${plural(a.daysLeft, 'день', 'дня', 'дней')}';
   }
 }
@@ -115,6 +132,55 @@ class _Arrow extends StatelessWidget {
   const _Arrow();
   @override
   Widget build(BuildContext context) => Text('>', style: mono(context.c.muted, 15, weight: FontWeight.w700));
+}
+
+class _UpdateRow extends StatefulWidget {
+  const _UpdateRow({required this.app});
+  final AppState app;
+
+  @override
+  State<_UpdateRow> createState() => _UpdateRowState();
+}
+
+class _UpdateRowState extends State<_UpdateRow> {
+  bool _checking = false;
+
+  Future<void> _check() async {
+    setState(() => _checking = true);
+    try {
+      final update = await widget.app.checkForUpdates();
+      if (!mounted) return;
+      if (update == null) {
+        toast(context, 'У вас последняя версия');
+        return;
+      }
+      final download = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text('Доступна версия ${update.version}'),
+          content: Text(update.notes.isEmpty ? 'После скачивания начнётся установка.' : update.notes),
+          scrollable: true,
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Позже')),
+            TextButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Скачать обновление')),
+          ],
+        ),
+      );
+      if (download == true && mounted) await startUpdateDownload(context, widget.app, update);
+    } catch (_) {
+      if (mounted) toast(context, 'Не удалось проверить обновления. Попробуйте ещё раз.');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SettingRow(
+        title: widget.app.downloadingUpdate ? 'Скачивание обновления…' : (_checking ? 'Проверяем обновления…' : 'Проверить обновления'),
+        subtitle: widget.app.availableUpdate == null ? null : 'Доступна версия ${widget.app.availableUpdate!.version}',
+        trailing: const _Arrow(),
+        onTap: _checking || widget.app.downloadingUpdate ? null : _check,
+      );
 }
 
 class _VersionRow extends StatelessWidget {

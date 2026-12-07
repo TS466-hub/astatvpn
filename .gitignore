@@ -11,3 +11,5 @@ coverage
 
 # заметки для Claude Code с адресами серверов: только локально
 CLAUDE.md
+
+/deploy/client-releases/

@@ -50,6 +50,8 @@ type Status struct {
 	Rx    uint64  `json:"rx"`
 	Tx    uint64  `json:"tx"`
 	Name  *string `json:"name"`
+	// Auto — тег выхода, который сейчас выбрал балансировщик «Авто» (пусто, если его нет).
+	Auto string `json:"auto,omitempty"`
 }
 
 // Request — запрос приложения.

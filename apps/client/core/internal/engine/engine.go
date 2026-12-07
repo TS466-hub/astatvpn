@@ -17,6 +17,11 @@ type Session interface {
 	Counters() (rx, tx uint64, ok bool)
 }
 
+// AutoReporter — необязательная часть Session: какой выход сейчас выбрал балансировщик «Авто».
+type AutoReporter interface {
+	AutoTarget() string
+}
+
 // Backend запускает ядро. Конфигурации сюда приходят уже проверенными.
 type Backend interface {
 	Start(config string) (Session, error)
@@ -189,12 +194,17 @@ func (e *Engine) ticker(session Session, stop <-chan struct{}) {
 		case <-t.C:
 		}
 		rx, tx, ok := session.Counters()
+		auto := ""
+		if r, isReporter := session.(AutoReporter); isReporter {
+			auto = r.AutoTarget()
+		}
 		e.mu.Lock()
 		if e.session != session || e.status.State != proto.StateConnected {
 			e.mu.Unlock()
 			return
 		}
 		e.setLocked(func(st *proto.Status) {
+			st.Auto = auto
 			if !ok {
 				return
 			}

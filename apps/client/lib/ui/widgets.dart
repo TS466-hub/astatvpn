@@ -4,12 +4,23 @@ import 'theme.dart';
 
 /// Основная кнопка: инвертированная, как на сайте. `ghost` — контурная.
 class AstatButton extends StatelessWidget {
-  const AstatButton(this.label, {super.key, this.onTap, this.ghost = false, this.small = false, this.loading = false});
+  const AstatButton(
+    this.label, {
+    super.key,
+    this.onTap,
+    this.ghost = false,
+    this.small = false,
+    this.loading = false,
+    this.autofocus = false,
+    this.focusNode,
+  });
   final String label;
   final VoidCallback? onTap;
   final bool ghost;
   final bool small;
   final bool loading;
+  final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +39,10 @@ class AstatButton extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: ghost ? c.border : c.text)),
           child: InkWell(
             onTap: enabled ? onTap : null,
+            autofocus: autofocus,
+            focusNode: focusNode,
+            canRequestFocus: onTap != null,
+            focusColor: ghost ? null : c.bg.withValues(alpha: Theme.of(context).focusColor.a),
             borderRadius: BorderRadius.circular(radius),
             child: Container(
               constraints: BoxConstraints(minHeight: small ? 38 : 52),
@@ -46,19 +61,21 @@ class AstatButton extends StatelessWidget {
 
 /// Блок с тонкой рамкой.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(14)});
+  const Panel({super.key, required this.child, this.onTap, this.focusNode, this.padding = const EdgeInsets.all(14)});
   final Widget child;
   final VoidCallback? onTap;
+  final FocusNode? focusNode;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final content = Padding(padding: padding, child: child);
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: BorderSide(color: c.border)),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      child: onTap == null ? content : InkWell(onTap: onTap, focusNode: focusNode, child: content),
     );
   }
 }
@@ -80,24 +97,27 @@ class SectionTitle extends StatelessWidget {
 
 /// Строка настройки с подписью и элементом справа.
 class SettingRow extends StatelessWidget {
-  const SettingRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap});
+  const SettingRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.focusNode});
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return InkWell(
       onTap: onTap,
+      focusNode: focusNode,
+      canRequestFocus: onTap != null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: mono(c.text, 14, weight: FontWeight.w500)),
-              if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: mono(c.muted, 12, height: 1.4))),
+              if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: sans(c.muted, 13, height: 1.35))),
             ]),
           ),
           if (trailing != null) Padding(padding: const EdgeInsets.only(left: 12), child: trailing!),
@@ -143,15 +163,16 @@ void toast(BuildContext context, String text) {
 
 /// Ограничивает ширину содержимого на планшетах и компьютерах.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 24)});
+  const PageBody({super.key, required this.children, this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 24), this.maxWidth = 560});
   final List<Widget> children;
   final EdgeInsets padding;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: ListView(padding: padding, children: children),
         ),
       );
@@ -168,10 +189,15 @@ String formatBytes(int bytes) {
   return '${v >= 100 || i == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1)} ${units[i]}';
 }
 
+/// Длительность подключения: «00:12:34», после суток «1 д 03:12:34».
 String formatDuration(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  final clock = '${two(d.inHours % 24)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+  return d.inDays > 0 ? '${d.inDays} д $clock' : clock;
 }
+
+/// Срок подписки больше 10 лет показываем как бессрочный, а не «11304 дня».
+const lifetimeDays = 3650;
 
 /// «1 день», «2 дня», «5 дней».
 String plural(int n, String one, String few, String many) {

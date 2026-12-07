@@ -452,6 +452,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
@@ -520,7 +521,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -592,7 +593,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.tunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID).tunnel";
 				PRODUCT_NAME = Tunnel;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -619,7 +620,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.tunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID).tunnel";
 				PRODUCT_NAME = Tunnel;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -633,6 +634,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
@@ -691,6 +693,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASTAT_IOS_BUNDLE_ID = shop.autohitech.astatvpn;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
@@ -761,7 +764,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -789,7 +792,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -814,7 +817,7 @@
 					"$(inherited)",
 					"-lresolv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = shop.autohitech.astatvpn.tunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ASTAT_IOS_BUNDLE_ID).tunnel";
 				PRODUCT_NAME = Tunnel;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;

@@ -1,3 +1,82 @@
+diff --git a/invoke.go b/invoke.go
+index 50e8302..397b351 100644
+--- a/invoke.go
++++ b/invoke.go
+@@ -57,6 +57,8 @@ func Invoke(requestJSON string) string {
+ 		return encodeInvokeNoDataResponse(xray.StopXray())
+ 	case LibXrayMethodXrayVersion:
+ 		return encodeInvokeResponse(&XrayVersionResponse{Version: xray.XrayVersion()}, nil)
++	case "balancerTarget":
++		return invokeBalancerTarget(request.Payload)
+ 	case LibXrayMethodGetXrayState:
+ 		return encodeInvokeResponse(&GetXrayStateResponse{Running: xray.GetXrayState()}, nil)
+ 	default:
+diff --git a/invoke_astat.go b/invoke_astat.go
+new file mode 100644
+index 0000000..2907925
+--- /dev/null
++++ b/invoke_astat.go
+@@ -0,0 +1,28 @@
++package libXray
++
++import (
++	"encoding/json"
++
++	"github.com/xtls/libxray/xray"
++)
++
++// AstatVPN: method "balancerTarget", payload {"tag": "auto"}, data {"target": "proxy-1"}.
++type balancerTargetRequest struct {
++	Tag string `json:"tag"`
++}
++
++type balancerTargetResponse struct {
++	Target string `json:"target"`
++}
++
++func invokeBalancerTarget(payload json.RawMessage) string {
++	request, err := decodePayload[balancerTargetRequest](payload)
++	if err != nil {
++		return encodeInvokeResponse(nil, err)
++	}
++	target, err := xray.BalancerTarget(request.Tag)
++	if err != nil {
++		return encodeInvokeResponse(nil, err)
++	}
++	return encodeInvokeResponse(&balancerTargetResponse{Target: target}, nil)
++}
+diff --git a/xray/balancer.go b/xray/balancer.go
+new file mode 100644
+index 0000000..626869d
+--- /dev/null
++++ b/xray/balancer.go
+@@ -0,0 +1,26 @@
++package xray
++
++import (
++	"errors"
++
++	"github.com/xtls/xray-core/features/routing"
++)
++
++// AstatVPN: BalancerTarget returns the outbound tag the balancer currently prefers
++// (for leastPing, the fastest one by the observatory), so the app can show it.
++func BalancerTarget(tag string) (string, error) {
++	coreServerMu.Lock()
++	defer coreServerMu.Unlock()
++	if coreServer == nil {
++		return "", errors.New("xray is not running")
++	}
++	router, ok := coreServer.GetFeature(routing.RouterType()).(routing.BalancerPrincipleTarget)
++	if !ok {
++		return "", errors.New("router does not report balancer targets")
++	}
++	targets, err := router.GetPrincipleTarget(tag)
++	if err != nil || len(targets) == 0 {
++		return "", err
++	}
++	return targets[0], nil
++}
 diff --git a/xray/ping_batch.go b/xray/ping_batch.go
 index c663598..9bed6fe 100644
 --- a/xray/ping_batch.go

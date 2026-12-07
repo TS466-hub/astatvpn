@@ -563,6 +563,27 @@ void main() {
       expect(listOf(config, 'outbounds').map((o) => o['tag']), ['proxy-nl', 'proxy-de', 'direct', 'block', 'dns-out']);
     });
 
+    test('на iOS «Авто» замеряет серверы по одному', () {
+      final source = <String, dynamic>{
+        'outbounds': [
+          {'tag': 'proxy-nl', 'protocol': 'vless', 'settings': <String, dynamic>{}},
+          {'tag': 'proxy-de', 'protocol': 'hysteria', 'settings': <String, dynamic>{}},
+        ],
+        'routing': {
+          'rules': <dynamic>[],
+          'balancers': [
+            {'tag': 'auto', 'selector': ['proxy-'], 'strategy': {'type': 'leastPing'}, 'fallbackTag': 'proxy-nl'},
+          ],
+        },
+        'observatory': {'subjectSelector': ['proxy-'], 'probeInterval': '1m', 'enableConcurrency': true},
+      };
+      final ios = buildXrayConfig(fullServer(source, auto: true), AppSettings(), TunPlatform.ios);
+      expect((ios['observatory'] as Map)['enableConcurrency'], false);
+      expect((ios['observatory'] as Map)['probeInterval'], '1m');
+      final android = buildXrayConfig(fullServer(source, auto: true), AppSettings(), TunPlatform.android);
+      expect((android['observatory'] as Map)['enableConcurrency'], true);
+    });
+
     test('поля не того вида не роняют сборку', () {
       final source = template()
         ..['dns'] = 'нет'

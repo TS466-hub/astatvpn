@@ -8,6 +8,23 @@ const astatHost = 'app.autohitech.shop';
 const astatApiBase = 'https://$astatHost/api/v1';
 const astatSite = 'https://$astatHost';
 
+/// Приводит российские номера к международному виду, не меняя введённый текст.
+String normalizeLoginPhone(String input) {
+  final text = input.trim();
+  var digits = text.replaceAll(RegExp(r'\D'), '');
+  if (!text.startsWith('+')) {
+    if (digits.length == 10) {
+      digits = '7$digits';
+    } else if (digits.length == 11 && digits.startsWith('8')) {
+      digits = '7${digits.substring(1)}';
+    }
+  }
+  if (!RegExp(r'^[1-9]\d{10,14}$').hasMatch(digits)) {
+    throw ApiException('Введите номер полностью, например 8 900 000-00-00');
+  }
+  return '+$digits';
+}
+
 class ApiException implements Exception {
   ApiException(this.message, {this.code, this.status = 0});
   final String message;
@@ -92,11 +109,11 @@ class AstatApi {
     return data;
   }
 
-  Future<String> login(String phone, String password) async => (await _request('POST', '/auth/phone/login', body: {'phone': phone, 'password': password}))['accessToken'] as String;
+  Future<String> login(String phone, String password) async => (await _request('POST', '/auth/phone/login', body: {'phone': normalizeLoginPhone(phone), 'password': password}))['accessToken'] as String;
 
   /// Заказывает звонок с кодом. `purpose`: register или reset.
   Future<({String id, int retryInSec})> startCall(String phone, String purpose) async {
-    final r = await _request('POST', '/auth/phone/start', body: {'phone': phone, 'purpose': purpose});
+    final r = await _request('POST', '/auth/phone/start', body: {'phone': normalizeLoginPhone(phone), 'purpose': purpose});
     return (id: r['id'] as String, retryInSec: (r['retryInSec'] as num?)?.toInt() ?? 60);
   }
 
@@ -113,6 +130,11 @@ class AstatApi {
   Future<({String status, String? accessToken})> telegramCheck(String token) async {
     final r = await _request('GET', '/auth/tglink/$token');
     return (status: r['status'] as String, accessToken: r['accessToken'] as String?);
+  }
+
+  Future<Uri> browserLogin(String token) async {
+    final result = await _request('POST', '/auth/browser/start', token: token);
+    return Uri.parse('$astatSite/login').replace(fragment: 'browser_login=${Uri.encodeComponent(result['code'] as String)}');
   }
 
   Future<AstatAccount> me(String token) async => AstatAccount.fromMe(((await _request('GET', '/me', token: token)) as Map).cast<String, dynamic>());

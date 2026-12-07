@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Рисует монохромную букву A и генерирует значки для всех платформ.
+"""Рисует монохромную букву A на орбите и генерирует значки для всех платформ.
 
 Запуск из apps/client: python3 tool/make_icons.py. Сторонние библиотеки не нужны.
 """
@@ -18,42 +18,63 @@ def coverage(distance, size):
 
 def segment_distance(x, y, start, end):
     dx, dy = end[0] - start[0], end[1] - start[1]
-    t = min(1, max(0, ((x - start[0]) * dx + (y - start[1]) * dy) / (dx * dx + dy * dy)))
+    length_squared = dx * dx + dy * dy
+    if length_squared == 0:
+        return math.hypot(x - start[0], y - start[1])
+    t = min(1, max(0, ((x - start[0]) * dx + (y - start[1]) * dy) / length_squared))
     return math.hypot(x - start[0] - t * dx, y - start[1] - t * dy)
 
 
 def render(size, glyph_height, background=(BLACK, 255), plate=None, radius=0.0):
     """Плашка с прозрачными полями используется в macOS и Windows."""
-    stroke = glyph_height * 0.151
-    left, right = 0.5 - glyph_height * 0.385, 0.5 + glyph_height * 0.385
-    top = 0.49 - glyph_height / 2 + stroke / 2
-    bottom = 0.49 + glyph_height / 2 - stroke / 2
-    beam = top + (bottom - top) * 0.68
-    apex = (0.5, top)
-    segments = [
-        ((left, bottom), apex),
-        (apex, (right, bottom)),
-        ((0.5 + (left - 0.5) * 0.68, beam), (0.5 + (right - 0.5) * 0.68, beam)),
-    ]
+    # Координаты макета №4. Масштаб одинаков для буквы и орбиты.
+    scale = glyph_height / 170
+
+    def point(x, y):
+        return (0.5 + (x - 126) * scale, 0.5 + (y - 129) * scale)
+
+    def cubic(points):
+        result = []
+        for index in range(25):
+            t = index / 24
+            u = 1 - t
+            weights = (u**3, 3*u*u*t, 3*u*t*t, t**3)
+            result.append(point(*(sum(weight * p[axis] for weight, p in zip(weights, points)) for axis in (0, 1))))
+        return list(zip(result, result[1:]))
+
+    letter = [(point(92, 171), point(128, 87)), (point(128, 87), point(164, 171)),
+              (point(106, 143), point(150, 143))]
+    orbit = (
+        cubic([(65, 153), (35, 132), (83, 80), (145, 74)])
+        + cubic([(145, 74), (172, 71), (192, 78), (197, 90)])
+        + cubic([(191, 127), (178, 160), (126, 193), (80, 183)])
+    )
+    # Отбрасываем отрезки вдали от пикселя до вычисления расстояния.
+    shapes = [(a, b, width * scale / 2) for segments, width in ((letter, 12), (orbit, 10)) for a, b in segments]
+    shapes += [(point(x, y), point(x, y), 9 * scale) for x, y in ((197, 90), (80, 183))]
+    margin = 0.5 / size
+    edges = [(a, b, r, min(a[0], b[0])-r-margin, max(a[0], b[0])+r+margin,
+              min(a[1], b[1])-r-margin, max(a[1], b[1])+r+margin) for a, b, r in shapes]
 
     rows = []
     for py in range(size):
         row = bytearray()
+        y = (py + 0.5) / size
+        active = [(a, b, r, lo, hi) for a, b, r, lo, hi, top, bottom in edges if top <= y <= bottom]
         for px in range(size):
-            x, y = (px + 0.5) / size, (py + 0.5) / size
+            x = (px + 0.5) / size
             shade, alpha = background
             if plate is not None:
                 qx = abs(x - 0.5) - plate / 2 + radius
                 qy = abs(y - 0.5) - plate / 2 + radius
                 distance = math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - radius
                 alpha = round(255 * coverage(distance, size))
-            if left - stroke <= x <= right + stroke and top - stroke <= y <= bottom + stroke:
-                distance = min(segment_distance(x, y, start, end) for start, end in segments)
-                ink = coverage(distance - stroke / 2, size)
-                if ink > 0:
-                    opacity = ink + alpha / 255 * (1 - ink)
-                    shade = round((WHITE * ink + shade * alpha / 255 * (1 - ink)) / opacity)
-                    alpha = round(255 * opacity)
+            distance = min((segment_distance(x, y, a, b) - r for a, b, r, lo, hi in active if lo <= x <= hi), default=1)
+            ink = coverage(distance, size)
+            if ink > 0:
+                opacity = ink + alpha / 255 * (1 - ink)
+                shade = round((WHITE * ink + shade * alpha / 255 * (1 - ink)) / opacity)
+                alpha = round(255 * opacity)
             row.extend((shade, shade, shade, alpha))
         rows.append(bytes(row))
     return rows
@@ -107,9 +128,9 @@ def main():
         if name.endswith(".png"):
             points, scale = name[len("Icon-App-"):-len(".png")].split("@")
             write(f"{ios}/{name}", full(round(float(points.split("x")[0]) * int(scale[0]))))
-    # macOS: чёрная плашка со скруглёнными углами и полями, как у остальных программ
+    # macOS: фон на всю площадь, скругление применяет система
     for s in (16, 32, 64, 128, 256, 512, 1024):
-        write(f"macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{s}.png", png(render(s, 0.46, plate=0.805, radius=0.18)))
+        write(f"macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{s}.png", png(render(s, 0.54, background=(24, 255)), alpha=False))
     write("windows/runner/resources/app_icon.ico", ico([16, 24, 32, 48, 64, 256]))
     print("Значки обновлены")
 

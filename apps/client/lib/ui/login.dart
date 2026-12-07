@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
 import '../core/astat_api.dart';
+import 'phone_input_formatter.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -123,7 +124,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submitPhone() => _run(() async {
         final phone = _phone.text.trim();
-        if (phone.replaceAll(RegExp(r'\D'), '').length < 10) throw ApiException('Введите номер телефона полностью');
         if (_mode == _Mode.login) {
           if (_password.text.isEmpty) throw ApiException('Введите пароль');
           await _done(await _api.login(phone, _password.text));
@@ -172,7 +172,12 @@ class _LoginScreenState extends State<LoginScreen> {
       body: PageBody(children: [
         const SectionTitle('Через Telegram'),
         if (!waitingTg)
-          AstatButton('ВОЙТИ ЧЕРЕЗ TELEGRAM', loading: _busy && _mode == _Mode.login && _callId == null && _phone.text.isEmpty, onTap: _busy ? null : _telegram)
+          AstatButton(
+            'ВОЙТИ ЧЕРЕЗ TELEGRAM',
+            autofocus: MediaQuery.navigationModeOf(context) == NavigationMode.directional,
+            loading: _busy && _mode == _Mode.login && _callId == null && _phone.text.isEmpty,
+            onTap: _busy ? null : _telegram,
+          )
         else
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -191,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
           enabled: _callId == null,
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d+\-() ]'))],
+          inputFormatters: const [PhoneInputFormatter()],
           style: mono(c.text, 15),
           decoration: const InputDecoration(labelText: 'Номер телефона', hintText: '+7 900 000-00-00'),
         ),

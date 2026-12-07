@@ -2,9 +2,12 @@ package shop.autohitech.astatvpn
 
 import android.Manifest
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Handler
@@ -27,10 +30,31 @@ class MainActivity : FlutterActivity() {
     private var pendingPrepare: MethodChannel.Result? = null
     private var sink: EventChannel.EventSink? = null
     private val listener: (Map<String, Any?>) -> Unit = { sink?.success(it) }
+    private var updater: UpdateInstaller? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+
+        MethodChannel(messenger, "astat/display").setMethodCallHandler { call, result ->
+            if (call.method == "isTelevision") {
+                val uiMode = getSystemService(UiModeManager::class.java)
+                result.success(
+                    uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+                        packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
+                )
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        val updateInstaller = UpdateInstaller(this, io)
+        updater = updateInstaller
+        MethodChannel(messenger, "astat/updates").setMethodCallHandler { call, result ->
+            if (call.method == "downloadAndInstall") {
+                updateInstaller.start(call.argument("filename"), call.argument("sha256"), result)
+            } else result.notImplemented()
+        }
 
         EventChannel(messenger, "astat/vpn/events").setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
@@ -108,6 +132,21 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updater?.setForeground(true)
+    }
+
+    override fun onPause() {
+        updater?.setForeground(false)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        updater?.close()
+        super.onDestroy()
     }
 
     private fun prepare(result: MethodChannel.Result) {

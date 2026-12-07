@@ -20,6 +20,7 @@ import (
 	"github.com/xtls/xray-core/common/platform/filesystem"
 	xsession "github.com/xtls/xray-core/common/session"
 	"github.com/xtls/xray-core/core"
+	"github.com/xtls/xray-core/features/routing"
 	_ "github.com/xtls/xray-core/main/distro/all"
 
 	"astatvpn/core/internal/engine"
@@ -27,7 +28,7 @@ import (
 
 const (
 	// HelperVersion — версия службы.
-	HelperVersion = "0.1.1"
+	HelperVersion = "0.1.2"
 
 	// как в сборке для Android
 	pingURL = "https://www.gstatic.com/generate_204"
@@ -104,6 +105,24 @@ func (s *session) Close() error {
 		}
 	})
 	return s.err
+}
+
+// AutoTarget возвращает тег выхода, который сейчас предпочитает балансировщик «auto» из подписки.
+func (s *session) AutoTarget() (tag string) {
+	defer func() {
+		if recover() != nil {
+			tag = ""
+		}
+	}()
+	router, ok := s.instance.GetFeature(routing.RouterType()).(routing.BalancerPrincipleTarget)
+	if !ok {
+		return ""
+	}
+	targets, err := router.GetPrincipleTarget("auto")
+	if err != nil || len(targets) == 0 {
+		return ""
+	}
+	return targets[0]
 }
 
 func (s *session) Counters() (uint64, uint64, bool) {

@@ -95,6 +95,39 @@ jobs:
         run: |
           choco install innosetup --no-progress -y
           "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" windows/installer/astatvpn.iss
+      - name: Проверка запуска установленного приложения
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $installer = Get-Item 'build/installer/*-x64-setup.exe'
+          $setup = Start-Process -FilePath $installer.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer returned $($setup.ExitCode)" }
+
+          $installed = Join-Path $env:ProgramFiles 'AstatVPN'
+          $runtime = @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+          foreach ($name in $runtime) {
+            $path = Join-Path $installed $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing installed library: $path" }
+          }
+
+          $app = Start-Process -FilePath (Join-Path $installed 'astatvpn.exe') -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              $app.Refresh()
+              if ($app.HasExited) { throw "AstatVPN returned $($app.ExitCode) before opening its window" }
+              if ($app.MainWindowHandle -ne 0) { break }
+              Start-Sleep -Milliseconds 500
+            } while ((Get-Date) -lt $deadline)
+            if ($app.MainWindowHandle -eq 0) { throw 'AstatVPN did not open its main window' }
+            $loaded = $app.Modules | Where-Object { $_.ModuleName -eq 'msvcp140.dll' }
+            if ($loaded.FileName -ne (Join-Path $installed 'msvcp140.dll')) {
+              throw "AstatVPN loaded the wrong MSVCP140.dll: $($loaded.FileName)"
+            }
+            Write-Output "AstatVPN opened its window with $($loaded.FileName)"
+          } finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: astatvpn-windows
@@ -124,7 +157,10 @@ jobs:
       - name: Сборка под macOS
         run: flutter build macos --release
       - name: Образ диска
-        run: tool/package_macos.sh
+        run: |
+          python3 -m venv "$RUNNER_TEMP/astat-dmg-venv"
+          "$RUNNER_TEMP/astat-dmg-venv/bin/python" -m pip install 'dmgbuild==2.0.0'
+          ASTAT_DMGBUILD="$RUNNER_TEMP/astat-dmg-venv/bin/dmgbuild" tool/package_macos.sh
       - uses: actions/upload-artifact@v4
         with:
           name: astatvpn-macos

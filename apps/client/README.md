@@ -23,8 +23,10 @@ Windows (служба кросс-компилируется на любой си
 ```bash
 tool/build_core_windows.sh                       # служба astat-helper.exe с ядром Xray, wintun.dll, геобазы
 flutter build windows --release
-iscc windows\installer\astatvpn.iss             # установщик, нужен Inno Setup 6.3+
+iscc windows\installer\astatvpn.iss             # установщик, нужен Inno Setup 6.6+
 ```
+
+Сборка Windows копирует библиотеки Visual C++ из выбранного комплекта Visual Studio рядом с приложением. Inno Setup прерывает упаковку, если в сборке отсутствуют обязательные DLL.
 
 macOS (нужен Mac с Xcode, аккаунт разработчика Apple не нужен):
 
@@ -33,6 +35,8 @@ tool/build_core_macos.sh                         # служба astat-helper с 
 flutter build macos --release
 tool/package_macos.sh                            # build/installer/AstatVPN.dmg
 ```
+
+Для упаковки DMG установите `dmgbuild==2.0.0` в Python-окружение и активируйте его. Обычная сборка использует оформление «Терминал» с фоновой графикой с главной страницы ASTAT. Явный аргумент `terminal`, `orbit` или `mono` сохраняет пробный образ в `build/installer/AstatVPN-<вариант>.dmg`.
 
 На macOS, как и на Windows, приложение работает без прав администратора, а туннель поднимает служба (`core/`, Go). Служба лежит внутри приложения; по кнопке «Установить службу» она копируется в `/Library/Application Support/AstatVPN` и запускается через launchd, система при этом спрашивает пароль администратора. Приложение говорит со службой через сокет `/var/run/astatvpn.sock`; служба отвечает только тому, кто вошёл в систему за этим Mac. На время подключения служба направляет системный DNS в туннель и возвращает его при отключении и после сбоя. Приложение подписано без сертификата Apple, поэтому при первом запуске macOS предупреждает о неизвестном разработчике.
 

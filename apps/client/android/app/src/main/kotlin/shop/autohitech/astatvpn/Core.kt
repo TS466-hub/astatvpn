@@ -39,6 +39,14 @@ object Core {
         return JSONObject(LibXray.invoke(req.toString()))
     }
 
+    /** Какой выход сейчас выбрал балансировщик «Авто» из подписки (тег вида proxy-1). null — «Авто» нет. */
+    fun autoTarget(): String? = try {
+        val res = call("balancerTarget", JSONObject().put("tag", "auto"))
+        if (res.optBoolean("success")) res.optJSONObject("data")?.optString("target")?.ifBlank { null } else null
+    } catch (_: Exception) {
+        null
+    }
+
     private fun check(res: JSONObject) {
         if (!res.optBoolean("success")) throw IllegalStateException(res.optString("error").ifBlank { "неизвестная ошибка ядра" })
     }

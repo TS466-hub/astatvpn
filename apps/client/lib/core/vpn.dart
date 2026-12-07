@@ -7,7 +7,7 @@ import 'models.dart';
 enum VpnState { disconnected, connecting, connected, stopping }
 
 class VpnStatus {
-  const VpnStatus({this.state = VpnState.disconnected, this.since, this.error, this.rx = 0, this.tx = 0, this.serverName});
+  const VpnStatus({this.state = VpnState.disconnected, this.since, this.error, this.rx = 0, this.tx = 0, this.trafficAvailable = true, this.serverName, this.autoTarget});
   final VpnState state;
   final DateTime? since;
 
@@ -15,7 +15,11 @@ class VpnStatus {
   final String? error;
   final int rx;
   final int tx;
+  final bool trafficAvailable;
   final String? serverName;
+
+  /// Тег выхода, который сейчас выбрал балансировщик «Авто» (`proxy-1`), если ядро его сообщает.
+  final String? autoTarget;
 
   static VpnStatus fromMap(Map<dynamic, dynamic> m) => VpnStatus(
         state: VpnState.values.firstWhere((s) => s.name == m['state'], orElse: () => VpnState.disconnected),
@@ -23,7 +27,9 @@ class VpnStatus {
         error: m['error'] as String?,
         rx: (m['rx'] as num?)?.toInt() ?? 0,
         tx: (m['tx'] as num?)?.toInt() ?? 0,
+        trafficAvailable: m['trafficAvailable'] != false,
         serverName: m['name'] as String?,
+        autoTarget: m['auto'] is String && (m['auto'] as String).isNotEmpty ? m['auto'] as String : null,
       );
 }
 

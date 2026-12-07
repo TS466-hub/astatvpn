@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_state.dart';
 import '../core/models.dart';
 import 'home.dart';
+import 'server_row.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -58,7 +59,7 @@ class ServersScreen extends StatelessWidget {
         if (!p.collapsed)
           RowsPanel(children: [
             for (final s in p.servers)
-              _ServerRow(
+              ServerRow(
                 server: s,
                 selected: app.profile?.id == p.id && app.server?.id == s.id,
                 onTap: () => app.selectServer(p, s),
@@ -179,42 +180,4 @@ class _IconAction extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _ServerRow extends StatelessWidget {
-  const _ServerRow({required this.server, required this.selected, required this.onTap, this.onLongPress});
-  final ServerEntry server;
-  final bool selected;
-  final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final d = server.delayMs;
-    final delay = server.auto ? 'авто' : (d == null ? '' : (d < 0 ? 'нет ответа' : '$d мс'));
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Container(
-          color: selected ? c.surface2 : null,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          child: Row(children: [
-            Text(selected ? '>' : ' ', style: mono(c.text, 14, weight: FontWeight.w800)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(server.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(c.text, 14, weight: selected ? FontWeight.w700 : FontWeight.w500)),
-                if (!server.auto) Padding(padding: const EdgeInsets.only(top: 3), child: Text(server.protocol, style: mono(c.muted, 11))),
-              ]),
-            ),
-            if (delay.isNotEmpty) Text(delay, style: mono(d != null && d < 0 ? c.muted : c.text, 12, weight: FontWeight.w500)),
-          ]),
-        ),
-      ),
-    );
-  }
 }

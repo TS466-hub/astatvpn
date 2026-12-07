@@ -7,24 +7,18 @@
 
 namespace {
 
-/// Window attribute that enables dark mode window decorations.
-///
-/// Redefined in case the developer's machine has a Windows SDK older than
-/// version 10.0.22000.0.
-/// See: https://docs.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
-#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
-#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
-#endif
+// DWM attribute IDs keep the runner compatible with older Windows SDKs.
+constexpr DWORD kDwmImmersiveDarkMode = 20;
+constexpr DWORD kDwmBorderColor = 34;
+constexpr DWORD kDwmCaptionColor = 35;
+constexpr DWORD kDwmTextColor = 36;
+constexpr COLORREF kDwmDefaultColor = 0xFFFFFFFF;
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
-/// Registry key for app theme preference.
-///
-/// A value of 0 indicates apps should use dark mode. A non-zero or missing
-/// value indicates apps should use light mode.
-constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
-  L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
-constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
+// Minimum content size in logical pixels. Keep in sync with MainFlutterWindow.
+constexpr int kMinContentWidth = 380;
+constexpr int kMinContentHeight = 560;
 
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
@@ -187,6 +181,22 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_GETMINMAXINFO: {
+      const UINT dpi = GetDpiForWindow(hwnd);
+      RECT minimum = {0, 0, MulDiv(kMinContentWidth, dpi, 96),
+                      MulDiv(kMinContentHeight, dpi, 96)};
+      const auto style = static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_STYLE));
+      const auto ex_style =
+          static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_EXSTYLE));
+      if (!AdjustWindowRectExForDpi(&minimum, style, FALSE, ex_style, dpi)) {
+        break;
+      }
+      auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      limits->ptMinTrackSize.x = minimum.right - minimum.left;
+      limits->ptMinTrackSize.y = minimum.bottom - minimum.top;
+      return 0;
+    }
+
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;
@@ -216,6 +226,10 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
       return 0;
+
+    case WM_SETTINGCHANGE:
+      UpdateTheme(hwnd);
+      break;
   }
 
   return DefWindowProc(window_handle_, message, wparam, lparam);
@@ -273,16 +287,21 @@ void Win32Window::OnDestroy() {
 }
 
 void Win32Window::UpdateTheme(HWND const window) {
-  DWORD light_mode;
-  DWORD light_mode_size = sizeof(light_mode);
-  LSTATUS result = RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
-                               kGetPreferredBrightnessRegValue,
-                               RRF_RT_REG_DWORD, nullptr, &light_mode,
-                               &light_mode_size);
+  HIGHCONTRASTW contrast{};
+  contrast.cbSize = sizeof(contrast);
+  const bool high_contrast =
+      SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast,
+                            0) &&
+      (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0;
+  const BOOL dark_mode = high_contrast ? FALSE : TRUE;
+  const COLORREF background = high_contrast ? kDwmDefaultColor : RGB(0, 0, 0);
+  const COLORREF foreground =
+      high_contrast ? kDwmDefaultColor : RGB(240, 240, 240);
 
-  if (result == ERROR_SUCCESS) {
-    BOOL enable_dark_mode = light_mode == 0;
-    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
-                          &enable_dark_mode, sizeof(enable_dark_mode));
-  }
+  DwmSetWindowAttribute(window, kDwmImmersiveDarkMode, &dark_mode,
+                        sizeof(dark_mode));
+  DwmSetWindowAttribute(window, kDwmBorderColor, &background, sizeof(background));
+  DwmSetWindowAttribute(window, kDwmCaptionColor, &background,
+                        sizeof(background));
+  DwmSetWindowAttribute(window, kDwmTextColor, &foreground, sizeof(foreground));
 }

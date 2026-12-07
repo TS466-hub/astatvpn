@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'astat_api.dart';
+import 'auto_pick.dart';
+import 'client_updates.dart';
 import 'models.dart';
 import 'routing_profile.dart';
 import 'share_link.dart';
@@ -16,7 +18,6 @@ import 'vpn.dart';
 import 'vpn_desktop.dart';
 import 'xray_config.dart';
 
-const appVersion = '0.1.0';
 const _localProfileId = 'local';
 const _astatProfileId = 'astat';
 
@@ -63,10 +64,22 @@ class AppState extends ChangeNotifier {
   bool ready = false;
   bool pinging = false;
   bool busy = false;
+  ClientUpdate? availableUpdate;
+  bool downloadingUpdate = false;
+  Future<ClientUpdate?>? _updateCheck;
+  bool _disposed = false;
 
-  /// Скорость в байтах в секунду.
+  /// Скорость в байтах в секунду, сглаженная: сырые замеры раз в секунду прыгают от нуля до пика.
   int rxSpeed = 0, txSpeed = 0;
+
+  /// Последние замеры скорости (сглаженные), старые первыми: для графика.
+  final List<int> rxHistory = [], txHistory = [];
+  static const speedHistoryLength = 40;
+  double _rxSmooth = 0, _txSmooth = 0;
   String? lastError;
+
+  /// Ошибка случилась при подключении: на экране можно предложить «Повторить».
+  bool errorRetryable = false;
 
   /// Windows: системная служба не установлена или не отвечает, без неё подключиться нельзя.
   bool needsService = false;
@@ -108,6 +121,13 @@ class AppState extends ChangeNotifier {
     return p.servers.first;
   }
 
+  /// Сервер, который сейчас выбрал «Авто» в работающем подключении. null — не «Авто» или ядро не сообщило.
+  ServerEntry? get autoServer {
+    final p = profile, s = server;
+    if (p == null || s == null || !s.auto || status.state != VpnState.connected || needsReconnect) return null;
+    return autoPick(s, p.servers, status.autoTarget);
+  }
+
   Future<void> init() async {
     data = await storage.load();
     token = await storage.readToken();
@@ -119,10 +139,10 @@ class AppState extends ChangeNotifier {
     _sub = vpn.statusStream.listen(_onStatus);
     ready = true;
     notifyListeners();
-    unawaited(_startup());
+    unawaited(_startup(checkForUpdatesOnOpen()));
   }
 
-  Future<void> _startup() async {
+  Future<void> _startup(Future<void> updateCheck) async {
     _device = await vpn.deviceInfo();
     // На macOS службу ставит само приложение: если её нет или она старой версии, сразу показываем кнопку установки.
     final v = vpn;
@@ -132,39 +152,102 @@ class AppState extends ChangeNotifier {
     }
     if (token != null) await syncAccount();
     if (settings.autoUpdate) await refreshDue();
-    if (settings.autoConnect && !needsService && status.state == VpnState.disconnected && server != null) await connect();
+    if (settings.autoConnect && !needsService && status.state == VpnState.disconnected && server != null) {
+      await updateCheck;
+      if (!_disposed && settings.autoConnect && !needsService) await connect();
+    }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _sub?.cancel();
     super.dispose();
+  }
+
+  Future<void> checkForUpdatesOnOpen() async {
+    if (!ready || _disposed || busy || status.state != VpnState.disconnected || downloadingUpdate) return;
+    try {
+      await checkForUpdates();
+    } catch (_) {
+      // Фоновая проверка не прерывает работу приложения, если сеть недоступна.
+    }
+  }
+
+  Future<ClientUpdate?> checkForUpdates() => _updateCheck ??= _fetchClientUpdate().whenComplete(() => _updateCheck = null);
+
+  Future<ClientUpdate?> _fetchClientUpdate() async {
+    final platform = clientReleasePlatform;
+    if (platform == null) return null;
+    final update = await checkClientUpdate(_http, platform);
+    if (!_disposed) {
+      availableUpdate = update;
+      notifyListeners();
+    }
+    return update;
+  }
+
+  Future<void> installUpdate(ClientUpdate update) async {
+    downloadingUpdate = true;
+    notifyListeners();
+    final client = http.Client();
+    try {
+      await installClientUpdate(update, client);
+    } finally {
+      client.close();
+      downloadingUpdate = false;
+      if (!_disposed) notifyListeners();
+    }
   }
 
   void _save() => unawaited(storage.save(data));
 
   void clearError() {
     lastError = null;
+    errorRetryable = false;
     notifyListeners();
   }
 
   void _onStatus(VpnStatus s) {
     final now = DateTime.now();
-    if (s.state == VpnState.connected && _lastSample != null) {
+    final hasTraffic = s.state == VpnState.connected && s.trafficAvailable;
+    if (hasTraffic && _lastSample != null) {
       final ms = now.difference(_lastSample!).inMilliseconds;
       if (ms > 0 && s.rx >= _lastRx && s.tx >= _lastTx) {
-        rxSpeed = ((s.rx - _lastRx) * 1000 / ms).round();
-        txSpeed = ((s.tx - _lastTx) * 1000 / ms).round();
+        _rxSmooth = _smooth(_rxSmooth, (s.rx - _lastRx) * 1000 / ms, rxHistory.isEmpty);
+        _txSmooth = _smooth(_txSmooth, (s.tx - _lastTx) * 1000 / ms, txHistory.isEmpty);
+        rxSpeed = _rxSmooth.round();
+        txSpeed = _txSmooth.round();
+        _remember(rxHistory, rxSpeed);
+        _remember(txHistory, txSpeed);
       }
-    } else {
+    } else if (s.state != VpnState.connected) {
       rxSpeed = txSpeed = 0;
+      _rxSmooth = _txSmooth = 0;
+      rxHistory.clear();
+      txHistory.clear();
     }
-    _lastSample = s.state == VpnState.connected ? now : null;
+    _lastSample = hasTraffic ? now : null;
     _lastRx = s.rx;
     _lastTx = s.tx;
-    if (s.error != null && s.error != status.error) lastError = s.error;
+    if (s.error != null && s.error != status.error) {
+      lastError = s.error;
+      errorRetryable = true;
+    }
     status = s;
     notifyListeners();
+  }
+
+  /// Экспоненциальное сглаживание: рост виден быстро, спад плавный, без скачков до нуля между пачками данных.
+  static double _smooth(double previous, double sample, bool first) {
+    if (first) return sample;
+    final k = sample > previous ? 0.5 : 0.25;
+    return previous + (sample - previous) * k;
+  }
+
+  static void _remember(List<int> history, int value) {
+    history.add(value);
+    if (history.length > speedHistoryLength) history.removeRange(0, history.length - speedHistoryLength);
   }
 
   // ---------- подключение ----------
@@ -211,6 +294,7 @@ class AppState extends ChangeNotifier {
       lastError = 'Не удалось подключиться';
     } finally {
       busy = false;
+      errorRetryable = lastError != null;
       notifyListeners();
     }
   }
@@ -221,6 +305,7 @@ class AppState extends ChangeNotifier {
     if (v is! DesktopVpn || busy) return;
     busy = true;
     lastError = null;
+    errorRetryable = false;
     notifyListeners();
     try {
       await v.installService();
@@ -239,6 +324,7 @@ class AppState extends ChangeNotifier {
       await vpn.stop();
     } on VpnException catch (e) {
       lastError = e.message;
+      errorRetryable = false;
       notifyListeners();
     }
   }
@@ -456,6 +542,7 @@ class AppState extends ChangeNotifier {
   /// Замер задержки. Идёт через ядро по пять серверов, поэтому результат отражает настоящее подключение, а не просто ответ порта.
   Future<void> pingProfile(Profile p) async {
     if (pinging) return;
+    errorRetryable = false;
     if (status.state != VpnState.disconnected) {
       lastError = 'Замер задержки работает при выключенном VPN';
       notifyListeners();
@@ -514,6 +601,7 @@ class AppState extends ChangeNotifier {
         account = null;
         await storage.writeToken(null);
         lastError = 'Сессия истекла. Войдите в аккаунт заново.';
+        errorRetryable = false;
       }
       notifyListeners();
       return;
