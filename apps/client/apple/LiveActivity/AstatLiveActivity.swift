@@ -67,18 +67,14 @@ struct AstatVpnLiveActivity: Widget {
                     .padding(.horizontal, 6)
                 }
             } compactLeading: {
-                Text("●")
-                    .font(mono(12, .bold))
-                    .foregroundColor(Palette.ok)
+                // Остров в обычном виде остаётся пустым (решение владельца 2026-12-07): баннер
+                // на экране блокировки, а подробности только по долгому нажатию на остров.
+                EmptyView()
             } compactTrailing: {
-                SessionTimer(since: context.state.since, size: 12)
-                    .frame(maxWidth: 64)
+                EmptyView()
             } minimal: {
-                Text("●")
-                    .font(mono(12, .bold))
-                    .foregroundColor(Palette.ok)
+                EmptyView()
             }
-            .keylineTint(Palette.ok)
         }
     }
 }
