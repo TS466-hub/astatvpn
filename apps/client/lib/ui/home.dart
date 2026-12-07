@@ -152,14 +152,24 @@ class _HomeScreenState extends State<HomeScreen> {
         : null;
 
     // Глобус — главная кнопка: подключает и отключает. Значок питания в центре показывает, что на него можно нажать.
-    final globeTap = server == null || app.needsService || !app.canSelectServer ? null : app.toggle;
+    // Глобус подключает, отключает и отменяет подключение: отдельной кнопки «Отключить» нет (кроме телевизора).
+    final globeTap = switch (state) {
+      _ when server == null || app.needsService || app.busy => null,
+      VpnState.connecting => app.disconnect,
+      VpnState.stopping => null,
+      _ => app.canSelectServer ? app.toggle : null,
+    };
     final globeControl = ExcludeFocus(
       // на телевизоре для пульта есть отдельная кнопка
       excluding: widget.television,
       child: Semantics(
         button: true,
         enabled: globeTap != null,
-        label: state == VpnState.disconnected ? 'Подключить' : 'Отключить',
+        label: switch (state) {
+          VpnState.disconnected => 'Подключить',
+          VpnState.connecting => 'Отменить подключение',
+          _ => 'Отключить',
+        },
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -246,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
       // На телевизоре глобус пультом не выбрать: там остаётся обычная кнопка.
       if (widget.television && server != null && state == VpnState.disconnected && !app.needsService) AstatButton('ПОДКЛЮЧИТЬ', loading: app.busy, onTap: app.toggle),
-      if (state != VpnState.disconnected)
+      if (widget.television && state != VpnState.disconnected)
         _QuietButton(label: state == VpnState.connecting ? 'ОТМЕНИТЬ' : 'ОТКЛЮЧИТЬ', autofocus: widget.television, onTap: state == VpnState.stopping || app.busy ? null : app.disconnect),
       if (widget.wide && speeds != null) ...[const SizedBox(height: 8), speeds],
     ];

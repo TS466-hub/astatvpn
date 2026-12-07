@@ -115,7 +115,7 @@ void main() {
     expect(tester.getCenter(serverChoice).dx, greaterThan(tester.getCenter(globe).dx));
     final download = tester.getCenter(find.text('ЗАГРУЗКА'));
     final upload = tester.getCenter(find.text('ОТДАЧА'));
-    final disconnect = tester.getRect(find.text('ОТКЛЮЧИТЬ'));
+    final disconnect = tester.getRect(find.text('ПОДКЛЮЧЕНО'));
     expect(download.dy, greaterThan(disconnect.bottom));
     expect(upload.dy, closeTo(download.dy, 1));
     expect(upload.dx, lessThan(tester.getCenter(serverChoice).dx));
@@ -229,7 +229,7 @@ void main() {
       expect(tester.getCenter(serversTab).dx, lessThan(tester.getCenter(globe).dx));
       expect(tester.getCenter(serverChoice).dx, greaterThan(tester.getCenter(globe).dx));
       expect(tester.getSize(globe).height, lessThan(180));
-      final disconnect = tester.getRect(find.text('ОТКЛЮЧИТЬ'));
+      final disconnect = tester.getRect(find.text('ПОДКЛЮЧЕНО'));
       expect(tester.getTopLeft(download).dy, greaterThan(disconnect.bottom));
       expect(tester.getCenter(upload).dx, lessThan(tester.getCenter(serverChoice).dx));
       if (size.width < 600) {
@@ -255,6 +255,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS}));
 
+  testWidgets('глобус подключает и отключает', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final vpn = _FakeVpn();
+    final app = AppState(storage: _MemoryStorage(), vpn: vpn)..ready = true;
+    addTearDown(app.dispose);
+    vpn.app = app;
+    app.profiles.add(Profile(id: 'phone', name: 'Подписка', kind: ProfileKind.url, servers: [_server('alpha')]));
+    await tester.pumpWidget(AstatApp(app: app));
+    await tester.tap(find.byType(AsciiGlobe));
+    await tester.pump();
+    expect(vpn.calls, ['start:alpha']);
+    expect(find.text('ПОДКЛЮЧЕНО'), findsOneWidget);
+    await tester.tap(find.byType(AsciiGlobe));
+    await tester.pump();
+    expect(vpn.calls, ['start:alpha', 'stop']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('пинг на главной показывает задержку выбранного сервера и других серверов подписки', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -269,6 +290,9 @@ void main() {
     app.profiles.add(Profile(id: 'phone', name: 'Моя подписка', kind: ProfileKind.url, servers: [first, second, auto]));
 
     await tester.pumpWidget(AstatApp(app: app));
+    // отдельной кнопки подключения и отключения нет: это делает глобус
+    expect(find.text('ПОДКЛЮЧИТЬ'), findsNothing);
+    expect(find.text('ОТКЛЮЧИТЬ'), findsNothing);
     // пинг — строка в списке серверов, а не кнопка в заголовке
     expect(find.text('ПИНГ'), findsNothing);
     await tester.tap(find.text('alpha').hitTestable());
